@@ -45,6 +45,9 @@ Del planificador quedan fuera `--body-file`/`-F`, `--repo`/`-R`, `--assignee`, `
 `gh issue close\|delete\|comment`, `gh api` y `gh pr`. `gh issue create` exige `--title` y `--body`.
 La puerta 1 (`docs/aprobaciones/<EPICA>-historias.md`) la comprueba `puerta.js`, enganchado aparte.
 
+**analista**: escribe solo `docs/trabajo/*/historias.md`; sin Bash (`bash: []`: cualquier comando se bloquea).
+Nunca `docs/epicas/`, `docs/aprobaciones/`, `openspec/`, `.claude/`, `.github/` ni `.git/`.
+
 Siempre prohibido para el implementador: `openspec/` (salvo casillas), `docs/epicas/`,
 `docs/aprobaciones/`, `.claude/`, `.github/`, `.git/`, `git push`, `gh`, `npm install <paquete>`.
 

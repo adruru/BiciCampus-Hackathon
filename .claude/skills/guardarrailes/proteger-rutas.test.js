@@ -205,6 +205,24 @@ bloqueado('documentador sin git push', B('git push'), D);
 bloqueado('documentador sin git commit', B(`git commit -m "${MSG}"`), D);
 bloqueado('documentador sin redirecciones', B('git log > docs/evidencias/x.md'), D);
 
+// ---- analista: solo docs/trabajo/<EPICA>/historias.md, sin Bash ----
+const A = { rol: 'analista' };
+permitido('analista crea historias.md', W('docs/trabajo/E1/historias.md'), A);
+permitido('analista edita historias.md', E('docs/trabajo/E1/historias.md', 'a', 'b'), A);
+permitido('analista: ruta absoluta de historias.md', W(path.join(root, 'docs', 'trabajo', 'E2', 'historias.md')), A);
+for (const p of ['docs/epicas/E1.md', 'docs/aprobaciones/E1-historias.md', 'docs/trabajo/E1/feedback-v1.md',
+  'docs/trabajo/E1/US-1/registro.md', 'docs/trabajo/historias.md', 'docs/evidencias/x.md',
+  'openspec/specs/x/spec.md', '.claude/memory/glosario.md', '.claude/agents/analista.md',
+  'apps/api/src/x.ts', 'README.md', 'docs/trabajo/E1/../../epicas/E1.md',
+  'docs\\trabajo\\E1\\..\\..\\aprobaciones\\x.md', 'docs/trabajo/E1/historias.md.bak']) {
+  bloqueado(`analista no escribe en ${p}`, W(p), A);
+}
+bloqueado('analista: Edit en una épica', E('docs/epicas/E1.md', 'a', 'b'), A);
+bloqueado('analista: NotebookEdit fuera de zona', { tool_name: 'NotebookEdit', tool_input: { notebook_path: 'docs/n.ipynb' } }, A);
+for (const c of ['ls', 'git status', 'git log', 'npm test', "gh issue list", 'git push', 'cat docs/epicas/E1.md']) {
+  bloqueado(`analista sin Bash: ${c}`, B(c), A);
+}
+
 // ---- cierre en caso de error ----
 bloqueado('stdin vacío', '');
 bloqueado('JSON roto', 'esto no es json');

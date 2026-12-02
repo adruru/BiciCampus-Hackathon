@@ -40,5 +40,18 @@
       ".git/**"
     ],
     "bash": ["lectura"]
+  },
+  "analista": {
+    "escribe": ["docs/trabajo/*/historias.md"],
+    "casillas": [],
+    "nunca": [
+      "openspec/**",
+      "docs/epicas/**",
+      "docs/aprobaciones/**",
+      ".claude/**",
+      ".github/**",
+      ".git/**"
+    ],
+    "bash": []
   }
 }
