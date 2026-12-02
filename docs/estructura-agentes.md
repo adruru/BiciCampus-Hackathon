@@ -104,6 +104,19 @@ COMMIT: <hash, si aplica>
 NOTAS: <máx. 3 líneas: dudas, motivo del fallo>
 ```
 
+Campos extra, solo en el agente indicado: `MAPA` (planificador), `Modo` (documentador, en el encargo) y
+`VEREDICTO`, `CA Y TEST`, `SEGURIDAD`, `MOTIVO` (revisor-qa).
+
+**Lectura del RESULTADO del revisor-qa.** `RESULTADO: OK` significa que la revisión se ha podido hacer;
+`VEREDICTO: APROBADO | RECHAZADO` dice el resultado. El orquestador actúa así:
+
+| RESULTADO | VEREDICTO | El orquestador |
+|---|---|---|
+| `OK` | `APROBADO` | Pasa a la puerta 3 |
+| `OK` | `RECHAZADO` | Vuelta de corrección del implementador (máx. 2) con `qa-vN.md` |
+| `FALLO` | — | No se ha podido revisar: para y lo resume |
+| `SPEC_AMBIGUA` | — | Para y devuelve la duda a quien aprobó la spec |
+
 ### Registro
 El orquestador copia cada bloque como una fila de `docs/trabajo/<EPICA>/US-n/registro.md`:
 
@@ -205,7 +218,7 @@ El formato del bloque RESULTADO debe vivir en `CLAUDE.md` para que todos los age
 
 | Skill | Contenido | La usan |
 |---|---|---|
-| `redactar-gherkin` | Formato de los CA: `Escenario: CAx`, Dado/Cuando/Entonces, cita de la regla, ejemplo | analista, especificador, revisor-qa |
+| `redactar-gherkin` | Formato de los CA: `Escenario: CAx`, Dado/Cuando/Entonces, cita de la regla, ejemplo | analista, especificador (el revisor-qa la usará cuando exista) |
 | `guardarrailes` | Scripts de los hooks (`proteger-rutas.js`, `puerta.js`, `cobertura.js`) y tabla de zonas por rol | todos (hooks), revisor-qa |
 
 ---
@@ -226,7 +239,7 @@ El formato del bloque RESULTADO debe vivir en `CLAUDE.md` para que todos los age
 | planificador | Read, Bash (solo `gh issue/label`) — **sin Write ni Edit** |
 | especificador | Read, Write, Edit, Glob, Bash (solo `openspec validate/list/show`) |
 | implementador | Read, Write, Edit, Glob, Grep, Bash (solo tests y git) |
-| revisor-qa | Read, Grep, Glob, Bash (solo tests y `npm audit`) — **sin Write ni Edit** |
+| revisor-qa | Read, Grep, Glob, Bash — **sin Write ni Edit**. Bash limitado por `proteger-rutas.js`: lectura (`git status\|diff\|log\|show` también entre `main` y `us-n-<slug>`, `ls`), `npx vitest run`, `npm test`, `npm ci`, `npm audit` (solo `--audit-level`, `--omit=dev`, `--json`), `git switch us-n-<slug>` y `git switch main` |
 | documentador | Read, Write, Edit, Glob, Bash (solo `git log`, `gh pr list`, `budget.js report`) |
 
 - **Write** = crear o sobrescribir un fichero entero. **Edit** = cambiar un trozo de un fichero existente (más barato en tokens).

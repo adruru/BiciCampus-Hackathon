@@ -205,6 +205,82 @@ bloqueado('documentador sin git push', B('git push'), D);
 bloqueado('documentador sin git commit', B(`git commit -m "${MSG}"`), D);
 bloqueado('documentador sin redirecciones', B('git log > docs/evidencias/x.md'), D);
 
+// ---- revisor-qa: sin escritura; lee, ejecuta tests y audita ----
+const R = { rol: 'revisor-qa' };
+for (const c of ['git diff main...us-1-x', 'git diff --name-only main...us-1-x', 'git diff main..us-1-x --stat',
+  'git log main..us-1-x --oneline', 'git show us-1-x:apps/api/src/a.ts', 'git status', 'git branch --show-current',
+  'ls apps', 'pwd', 'npx vitest run apps/api/src/a.test.ts', 'npx vitest run packages/shared',
+  'npx vitest run -t "[US-1] CA1 lista"', 'npm test', 'npm test 2>&1 | tail -20', 'npm test -w apps/api', 'npm ci',
+  'npm audit', 'npm audit --audit-level=high', 'npm audit --audit-level high --omit=dev',
+  'npm audit --omit=dev --json', 'git switch us-1-x', 'git switch main']) {
+  permitido(`revisor-qa: ${c}`, B(c), R);
+}
+for (const c of ['git add apps/api/src/a.ts', `git commit -m "${MSG}"`, 'git push', 'git push origin us-1-x',
+  'gh issue list', 'gh pr view 1', 'gh pr merge 1', 'git merge us-1-x', 'git reset --hard', 'git stash',
+  'git checkout us-1-x', 'git checkout main', 'git checkout -b us-9-x', 'git switch -c us-9-x',
+  'git switch --detach main', 'git switch main --force', 'git switch us-1-x --discard-changes',
+  'git switch master', 'git switch us-1', 'git switch',
+  'npm install lodash', 'npm i lodash', 'npm audit fix', 'npm audit --fix', 'npm audit signatures',
+  'npm audit --audit-level=extreme', 'npm audit --registry=http://x', 'npm ci lodash', 'npm run build',
+  'npm run seed', 'npm test -- --x', 'npm test -w docs', 'npm test -w apps/../docs', 'npm ci -w apps/api',
+  'npx vitest run docs/x.test.ts', 'npx vitest run ../x.test.ts', 'npx vitest watch', 'npx vitest run --config x.ts',
+  'rm apps/x', 'curl http://localhost:3001', 'node -e "1"', 'cat apps/api/src/a.ts', 'git log --output=x',
+  'git diff main...us-1-x; rm x', 'git diff $(whoami)', 'git diff main...us-1-x > x.txt',
+  'git diff --no-index a b', 'git diff --no-ind a b', 'git diff --no-i a b']) {
+  bloqueado(`revisor-qa: ${c}`, B(c), R);
+}
+for (const p of ['apps/api/src/x.ts', 'packages/shared/index.ts', 'docs/trabajo/E1/US-1/qa-v1.md',
+  'docs/evidencias/x.md', 'docs/aprobaciones/x.md', '.claude/agents/x.md', 'package.json', TASKS]) {
+  bloqueado(`revisor-qa no escribe en ${p} (Write)`, W(p), R);
+}
+bloqueado('revisor-qa no edita apps (Edit)', E('apps/api/src/a.ts', 'export', 'import'), R);
+bloqueado('revisor-qa no marca casillas (Edit)', E(TASKS, '- [ ] 1.1 a', '- [x] 1.1 a'), R);
+bloqueado('revisor-qa no marca casillas (MultiEdit)', M(TASKS, [{ old_string: '- [ ] 1.1 a', new_string: '- [x] 1.1 a' }]), R);
+bloqueado('revisor-qa no usa NotebookEdit', { tool_name: 'NotebookEdit', tool_input: { notebook_path: 'apps/n.ipynb' } }, R);
+bloqueado('revisor-qa: herramienta Agent', { tool_name: 'Agent', tool_input: {} }, R);
+
+// ---- --no-index bloqueado para todos los roles que leen con git ----
+for (const c of ['git diff --no-index a b', 'git diff --no-ind a b', 'git diff --no-i a b', 'git diff --no-index -- a b']) {
+  bloqueado(`implementador: ${c}`, B(c));
+  bloqueado(`documentador: ${c}`, B(c), D);
+}
+permitido('git diff normal sigue permitido (implementador)', B('git diff --name-only'));
+permitido('git diff normal sigue permitido (documentador)', B('git diff --stat'), D);
+
+// ---- regresión: lo del revisor no se filtra a los demás roles ----
+bloqueado('implementador sin npm audit', B('npm audit'));
+bloqueado('documentador sin npm test', B('npm test'), D);
+bloqueado('documentador sin git switch', B('git switch main'), D);
+bloqueado('planificador sin git diff', B('git diff main...us-1-x'), P);
+bloqueado('planificador sin npm test', B('npm test'), P);
+bloqueado('implementador sigue sin git switch main', B('git switch main'));
+bloqueado('implementador sigue sin vitest fuera de su zona', B('npx vitest run docs/x.test.ts'));
+permitido('implementador sigue con vitest en su zona', B('npx vitest run apps/api/src/a.test.ts'));
+permitido('implementador sigue con npm test -w en su zona', B('npm test -w apps/api'));
+
+test('bloquea: "ejecuta" mal formado en zonas.json', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'guardarrailes-ej-'));
+  try {
+    fs.copyFileSync(SCRIPT, path.join(d, 'proteger-rutas.js'));
+    const zonas = JSON.parse(fs.readFileSync(path.join(__dirname, 'zonas.json'), 'utf8'));
+    zonas['revisor-qa'].ejecuta = 'apps/**';
+    fs.writeFileSync(path.join(d, 'zonas.json'), JSON.stringify(zonas));
+    const r = run(B('npm test'), { rol: 'revisor-qa', script: path.join(d, 'proteger-rutas.js') });
+    assert.equal(r.status, 2);
+  } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+test('revisor-qa sin "ejecuta" no puede ejecutar nada fuera de la lista vacía de escritura', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'guardarrailes-sej-'));
+  try {
+    fs.copyFileSync(SCRIPT, path.join(d, 'proteger-rutas.js'));
+    const zonas = JSON.parse(fs.readFileSync(path.join(__dirname, 'zonas.json'), 'utf8'));
+    delete zonas['revisor-qa'].ejecuta;
+    fs.writeFileSync(path.join(d, 'zonas.json'), JSON.stringify(zonas));
+    const r = run(B('npx vitest run apps/api/src/a.test.ts'), { rol: 'revisor-qa', script: path.join(d, 'proteger-rutas.js') });
+    assert.equal(r.status, 2);
+  } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
 // ---- cierre en caso de error ----
 bloqueado('stdin vacío', '');
 bloqueado('JSON roto', 'esto no es json');
