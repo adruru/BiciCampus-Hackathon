@@ -41,6 +41,20 @@
     ],
     "bash": ["lectura"]
   },
+  "revisor-qa": {
+    "escribe": [],
+    "casillas": [],
+    "ejecuta": ["apps/**", "packages/**"],
+    "nunca": [
+      "openspec/**",
+      "docs/epicas/**",
+      "docs/aprobaciones/**",
+      ".claude/**",
+      ".github/**",
+      ".git/**"
+    ],
+    "bash": ["lectura", "vitest", "npm-qa", "rama-us-cambio"]
+  },
   "analista": {
     "escribe": ["docs/trabajo/*/historias.md"],
     "casillas": [],

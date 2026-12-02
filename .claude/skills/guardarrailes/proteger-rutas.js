@@ -66,6 +66,13 @@ function clasificar(rel, zona) {
   return 'fuera';
 }
 
+// Ámbito donde un rol puede EJECUTAR tests (no escribir). Si el rol define "ejecuta" se usa ese;
+// si no, su zona de escritura (comportamiento del implementador). "nunca" siempre gana.
+function enAmbito(rel, zona) {
+  if (!zona.ejecuta) return clasificar(rel, zona) === 'escribe';
+  return !coincide(rel, zona.nunca) && coincide(rel, zona.ejecuta);
+}
+
 // Solo se permite que una casilla pase de "[ ]" a "[x]"; nada más puede cambiar.
 function soloCasillas(antes, despues) {
   if (typeof antes !== 'string' || typeof despues !== 'string') return false;
@@ -181,6 +188,8 @@ const CAPACIDADES = {
     }
     if (t[0] === 'git' && ['status', 'diff', 'log', 'show'].includes(t[1])) {
       if (t.some((a) => a.startsWith('--output'))) bloquear('git: --output escribe ficheros');
+      // --no-index compara ficheros cualesquiera (incluso fuera del proyecto); git acepta abreviaturas
+      if (t.some((a) => a.startsWith('--no-i'))) bloquear('git: --no-index lee ficheros fuera del repositorio');
       return true;
     }
     return t[0] === 'git' && t[1] === 'branch' && t.length === 3 && t[2] === '--show-current';
@@ -198,7 +207,7 @@ const CAPACIDADES = {
       if (/^--reporter=[a-z-]+$/.test(a) || a === '--passWithNoTests') continue;
       if (a.startsWith('-')) bloquear(`vitest: flag no permitida: ${a}`);
       if (path.isAbsolute(a) || a.split(/[\\/]/).includes('..')) bloquear(`vitest: filtro no permitido: ${a}`);
-      if (a.includes('/') && clasificar(resolverRuta(a, root).rel, zona) !== 'escribe') {
+      if (a.includes('/') && !enAmbito(resolverRuta(a, root).rel, zona)) {
         bloquear(`vitest: ${a} está fuera de tu zona`);
       }
     }
@@ -214,7 +223,7 @@ const CAPACIDADES = {
       else if (t[i].startsWith('--workspace=')) ws = t[i].slice('--workspace='.length);
       else resto.push(t[i]);
     }
-    if (ws !== null && clasificar(resolverRuta(ws, root).rel, zona) !== 'escribe') {
+    if (ws !== null && !enAmbito(resolverRuta(ws, root).rel, zona)) {
       bloquear('npm: el workspace está fuera de tu zona');
     }
     const ok = (resto.length === 1 && (resto[0] === 'test' || resto[0] === 'ci'))
@@ -222,6 +231,41 @@ const CAPACIDADES = {
     if (!ok) {
       bloquear(`npm: solo test, ci y run <${SCRIPTS_NPM.join('|')}>; las dependencias nuevas las decide una persona`);
     }
+    return true;
+  },
+
+  // revisor-qa: solo pasar a una rama us-n-* existente o volver a main. Sin -c, sin checkout, sin flags.
+  'rama-us-cambio'(t) {
+    if (!(t[0] === 'git' && t[1] === 'switch')) return false;
+    if (!(t.length === 3 && (t[2] === 'main' || RAMA.test(t[2])))) {
+      bloquear('git switch: solo a us-<n>-<slug> o a main, sin flags');
+    }
+    return true;
+  },
+
+  // revisor-qa: npm test (opcional -w dentro del ámbito), npm ci y npm audit con flags cerradas
+  'npm-qa'(t, { root, zona }) {
+    if (t[0] !== 'npm') return false;
+    if (t[1] === 'audit') {
+      const a = t.slice(2);
+      for (let i = 0; i < a.length; i++) {
+        if (/^--audit-level=(?:low|moderate|high|critical)$/.test(a[i]) || a[i] === '--omit=dev' || a[i] === '--json') continue;
+        if (a[i] === '--audit-level' && /^(?:low|moderate|high|critical)$/.test(a[i + 1] ?? '')) { i++; continue; }
+        if (a[i] === '--omit' && a[i + 1] === 'dev') { i++; continue; }
+        bloquear(`npm audit: argumento no permitido: ${a[i]}`);
+      }
+      return true;
+    }
+    let ws = null;
+    const resto = [];
+    for (let i = 1; i < t.length; i++) {
+      if (t[i] === '-w' || t[i] === '--workspace') ws = t[++i];
+      else if (t[i].startsWith('--workspace=')) ws = t[i].slice('--workspace='.length);
+      else resto.push(t[i]);
+    }
+    if (ws !== null && !enAmbito(resolverRuta(ws, root).rel, zona)) bloquear('npm: el workspace está fuera de tu ámbito');
+    const ok = resto.length === 1 && (resto[0] === 'ci' || resto[0] === 'test') && (ws === null || resto[0] === 'test');
+    if (!ok) bloquear('npm: solo test, ci y audit (sin install, sin run, sin audit fix)');
     return true;
   },
 
@@ -309,6 +353,7 @@ function main() {
   for (const k of ['escribe', 'casillas', 'nunca', 'bash']) {
     if (!Array.isArray(zona[k])) bloquear(`zonas.json: falta "${k}" en el rol ${rol}`);
   }
+  if (zona.ejecuta !== undefined && !Array.isArray(zona.ejecuta)) bloquear(`zonas.json: "ejecuta" no es una lista en el rol ${rol}`);
 
   let entrada;
   try { entrada = JSON.parse(fs.readFileSync(0, 'utf8')); } catch { bloquear('entrada del hook ilegible'); }

@@ -12,7 +12,7 @@ Repo de equipo del **NTT DATA x UPV Agentic Engineering Hackathon** (1–3 dic 2
 
 ## Estado actual
 
-Aún no hay código de la app (`apps/`, `package.json`) ni agentes/skills creados: `.claude/agents/` y `.claude/skills/` solo tienen un README. Hay que montar el monorepo antes de poder ejecutar `npm test` (hasta entonces el CI termina en verde con un aviso).
+Aún no hay código de la app (`apps/`, `package.json`). Agentes creados en `.claude/agents/`: `implementador`, `planificador`, `documentador`, `revisor-qa` y `analista`. Skill creada: `guardarrailes` (hook `proteger-rutas.js` y zonas por rol). Faltan por crear: `orquestador`, `especificador`, `redactar-gherkin` y los hooks `puerta.js` y `cobertura.js`. Hay que montar el monorepo antes de poder ejecutar `npm test` (hasta entonces el CI termina en verde con un aviso).
 
 ## Stack y comandos (previstos, ver `.claude/hints/stack-y-estandares.md`)
 
@@ -31,7 +31,19 @@ node .claude/hooks/budget.js report   # informe de coste de esta máquina
 
 ### Sistema de agentes (previsto en `docs/estructura-agentes.md`)
 - Un **orquestador** (hilo principal: `claude --agent orquestador`) coordina 6 subagentes: `analista` → `planificador` → `especificador` → `implementador` → `revisor-qa` → `documentador`. Comunicación **en estrella**: solo el orquestador lanza agentes; los demás comparten datos por ficheros y se pasan **rutas, no contenido**.
-- Cada subagente termina con un bloque `RESULTADO: OK | FALLO | SPEC_BLOQUEADA | SPEC_AMBIGUA` + `AGENTE`, `FICHEROS`, `TESTS`, `COMMIT`, `NOTAS` (máx. 3 líneas). El orquestador lo copia a `docs/trabajo/<EPICA>/US-n/registro.md`.
+- Cada subagente termina con este bloque como último mensaje y nada más. El orquestador lo copia a `docs/trabajo/<EPICA>/US-n/registro.md`.
+
+  ```
+  RESULTADO: OK | FALLO | SPEC_BLOQUEADA | SPEC_AMBIGUA
+  AGENTE: <nombre>
+  FICHEROS: <rutas creadas o modificadas>
+  TESTS: <ruta › nombre, si aplica>
+  COMMIT: <hash, si aplica>
+  NOTAS: <máx. 3 líneas: dudas, motivo del fallo>
+  ```
+
+  Campos extra, solo en el agente indicado: `MAPA` (planificador: `US-1 → #12, …`), `Modo` (documentador: `incremental | final`, va en el encargo) y `VEREDICTO`, `CA Y TEST`, `SEGURIDAD`, `MOTIVO` (revisor-qa).
+- **Cómo lee el orquestador al revisor-qa:** `RESULTADO: OK` quiere decir que la revisión se ha podido hacer, y `VEREDICTO` dice el resultado. `OK` + `APROBADO` pasa a la puerta 3; `OK` + `RECHAZADO` es una vuelta de corrección del implementador (máx. 2); `FALLO` es que no se ha podido revisar. Si un subagente agota `maxTurns` sin devolver el bloque, es `FALLO`.
 - **Tres puertas humanas técnicas**: ningún agente escribe en `docs/aprobaciones/` (solo una persona). Puerta 1 = historias (`<EPICA>-historias.md`), puerta 2 = spec (`<EPICA>-spec-<change>.md`), puerta 3 = veredicto QA. Quien produce no valida: `revisor-qa` no tiene Write/Edit; `implementador` no puede tocar `openspec/` ni las épicas.
 - Guardarraíles en tres capas: `tools` del agente, hooks `PreToolUse` en el frontmatter de cada agente (`exit 2` bloquea) y `.claude/settings.json`. Los scripts de hooks propios viven en `.claude/skills/guardarrailes/` porque `.claude/hooks/` no se puede editar.
 - Topes: 3 vueltas en requisitos, 2 en QA, 2 intentos por test, `maxTurns` por agente. Los agentes nunca mencionan una épica concreta: se parametrizan con `<EPICA>`, `<change>`, `US-n` (CR1/CR2 deben entrar sin modificar agentes).
