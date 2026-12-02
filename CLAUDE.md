@@ -12,7 +12,7 @@ Repo de equipo del **NTT DATA x UPV Agentic Engineering Hackathon** (1–3 dic 2
 
 ## Estado actual
 
-Aún no hay código de la app (`apps/`, `package.json`). Agentes creados en `.claude/agents/`: `implementador`, `planificador`, `documentador`, `revisor-qa` y `analista`. Skill creada: `guardarrailes` (hook `proteger-rutas.js` y zonas por rol). Faltan por crear: `orquestador`, `especificador`, `redactar-gherkin` y los hooks `puerta.js` y `cobertura.js`. Hay que montar el monorepo antes de poder ejecutar `npm test` (hasta entonces el CI termina en verde con un aviso).
+Aún no hay código de la app (`apps/`, `package.json`). Los 7 agentes están en `.claude/agents/` (`orquestador` y los 6 subagentes). Skills: `guardarrailes` (`proteger-rutas.js`, `puerta.js`, `cobertura.js` y zonas por rol; pruebas con `node --test ".claude/skills/guardarrailes/*.test.js"`) y `redactar-gherkin`. Falta montar el monorepo (`infra-base`, lo hace una persona) antes de poder ejecutar `npm test` (hasta entonces el CI termina en verde con un aviso y el revisor-qa devuelve `FALLO`).
 
 ## Stack y comandos (previstos, ver `.claude/hints/stack-y-estandares.md`)
 
@@ -47,11 +47,19 @@ node .claude/hooks/budget.js report   # informe de coste de esta máquina
 - **Tres puertas humanas técnicas**: ningún agente escribe en `docs/aprobaciones/` (solo una persona). Puerta 1 = historias (`<EPICA>-historias.md`), puerta 2 = spec (`<EPICA>-spec-<change>.md`), puerta 3 = veredicto QA. Quien produce no valida: `revisor-qa` no tiene Write/Edit; `implementador` no puede tocar `openspec/` ni las épicas.
 - Guardarraíles en tres capas: `tools` del agente, hooks `PreToolUse` en el frontmatter de cada agente (`exit 2` bloquea) y `.claude/settings.json`. Los scripts de hooks propios viven en `.claude/skills/guardarrailes/` porque `.claude/hooks/` no se puede editar.
 - Topes: 3 vueltas en requisitos, 2 en QA, 2 intentos por test, `maxTurns` por agente. Los agentes nunca mencionan una épica concreta: se parametrizan con `<EPICA>`, `<change>`, `US-n` (CR1/CR2 deben entrar sin modificar agentes).
-- Modelos: sonnet por defecto; haiku en planificador y documentador; opus solo para la revisión de seguridad final y justificado en `docs/evidencias/`. Definir `model:` en el frontmatter de cada agente.
-- Memoria compartida en `.claude/memory/` (`glosario.md`, `decisiones.md`, `lecciones.md`): la leen todos los agentes al empezar; solo la escribe el orquestador tras confirmación humana. No usar el campo `memory:` de los subagentes.
+- Modelos: sonnet por defecto (también en la revisión de seguridad final: sin opus, D10); haiku en planificador y documentador. Definir `model:` en el frontmatter de cada agente.
+- Memoria compartida en `.claude/memory/` (`glosario.md`, `decisiones.md`, `lecciones.md`): la leen todos los agentes al empezar; solo la escribe el orquestador, sin pedir confirmación y avisando en el chat de lo escrito. Los subagentes proponen entradas en `NOTAS`. No usar el campo `memory:` de los subagentes.
+
+### Protocolo del orquestador (detalle en `.claude/agents/orquestador.md`)
+- **Encargos**, solo rutas: analista `Épica <EPICA>. Entrada: docs/epicas/<EPICA>.md (la descargas tú si no existe). Salida: docs/trabajo/<EPICA>/historias.md [Feedback: …/feedback-vN.md]` · planificador `Épica <EPICA>. Entrada: …/historias.md. Aprobación: docs/aprobaciones/<EPICA>-historias.md` · especificador `Épica <EPICA>. US-n. Issue #n. Historias: <ruta>. Épica: <ruta> [Corrección: <ruta>]` · implementador `Épica <EPICA>. US-n. Change <change>. Rama us-n-<slug>. [Corrección: …/US-n/qa-vN.md]` · revisor-qa `Épica <EPICA>. US-n. Change <change>. Rama us-n-<slug>. Vuelta N.` · documentador `Modo: incremental | final …`.
+- El especificador devuelve además `CHANGE: openspec/changes/<change>/`; el orquestador lo pasa al implementador y al revisor.
+- **Registros**: `docs/trabajo/<EPICA>/registro.md` (fases de épica, `MAPA`) y `docs/trabajo/<EPICA>/US-n/registro.md` (fases de la historia), con la tabla `Fase | Agente | Resultado | Vuelta | Evidencia` y el bloque completo de cada agente. `qa-vN.md` (bloque del revisor) y `coste-US-n.md` (`budget.js report`) los guarda el orquestador; `feedback-vN.md` lo escribe una persona.
+- **Puertas**: 1 y 2 son ficheros de `docs/aprobaciones/` que crea una persona; la 3 es un «sí» en el chat que el orquestador anota en el registro de la historia.
+- **Commits del orquestador** (los limita el hook): `spec(US-n): <change>` (change + su aprobación en el mismo commit; si la spec cambia, se re-aprueba), `archive(US-n): <change>`, `docs(US-n|<EPICA>|evidencias): …`. Ramas: `us-n-<slug>` por historia, `<epica>-requisitos` para historias y puerta 1, `docs-evidencias*` para el modo final. Push y PR con confirmación; la fusión es siempre de una persona.
+- Un subagente que agota `maxTurns` sin bloque `RESULTADO` cuenta como `FALLO`.
 
 ### Flujo de requisitos
-Las épicas **no están en Issues**: se publican en la wiki del evento y se descargan con `WebFetch` (`curl` solo vale contra localhost; `wget` prohibido). La copia íntegra va en `docs/epicas/<ID>.md` y **no se edita** (E0–E5 ya están; CR1 sale el día 2 a las 17:45 y CR2 a las 18:15, en `epicas/CR1.md`/`CR2.md`; no adivinar antes). Cuidado con la caché de `WebFetch`. Ojo: las pistas escriben la URL como `Agentic-Hackthon` y el diseño dice que la correcta es `Agentic-Hackathon`: verificar.
+Las épicas **no están en Issues**: se publican en la wiki del evento y las descarga el **analista** con `WebFetch` (`curl` solo vale contra localhost; `wget` prohibido). La copia íntegra va en `docs/epicas/<ID>.md` y **no se edita**: el hook solo deja crearla si no existe (E0–E5 ya están; CR1 sale el día 2 a las 17:45 y CR2 a las 18:15, en `epicas/CR1.md`/`CR2.md`; no adivinar antes). Cuidado con la caché de `WebFetch`. Las pistas escriben la URL como `Agentic-Hackthon` y el analista usa `Agentic-Hackathon`; el hook admite las dos (ver `decisiones.md`).
 
 Cadena de trazabilidad: épica → historia (issue `[US-n]`) → CA Gherkin → spec OpenSpec → test → commit. Cambios de requisitos = **change nuevo** de OpenSpec sobre las specs vivas, nunca parchear el código directamente. La spec manda: si código y spec divergen, se corrige la spec y luego el código.
 

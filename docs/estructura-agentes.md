@@ -58,28 +58,33 @@ flowchart TB
   O -. para y pregunta .-> G2
   O -. para y pregunta .-> G3
 
-  O -- "escribe (tras OK humano)" --> M
+  O -- "escribe y avisa" --> M
   M -. "la leen los 7 al empezar" .-> O
 ```
 
 - Cada flecha `<-->` es un viaje de ida y vuelta: **ida** = encargo con rutas; **vuelta** = bloque RESULTADO.
 - El orden de las llamadas es el número de cada subagente.
-- **Los 7 agentes leen la memoria al empezar; solo el orquestador la actualiza, y solo tras confirmación humana.**
+- **Los 7 agentes leen la memoria al empezar; solo el orquestador la actualiza (sin pedir confirmación, avisando en el chat).**
 
 ---
 
-## 3. Flujo de trabajo (por historia)
+## 3. Flujo de trabajo
 
-1. **Requisitos** → `analista` escribe las historias con CA. `cobertura.js` comprueba que todas las reglas de la épica están cubiertas.
-   **Puerta 1**: una persona aprueba o escribe `feedback-vN.md` → el analista corrige (máx. **3 vueltas**).
-2. **Planificación** → `planificador` crea un issue `[US-n]` por historia, con prioridad, estimación y dependencias.
-3. **Spec** → `especificador` crea un change de OpenSpec por historia y pasa `openspec validate`.
-   **Puerta 2**: una persona aprueba la spec.
-4. **Código** → `implementador` programa y escribe un test por CA en la rama `us-n-<slug>`.
-5. **Calidad** → `revisor-qa` emite APROBADO / RECHAZADO.
-   **Puerta 3**: una persona acepta el veredicto. Si es RECHAZADO → vuelve al paso 4 (máx. **2 vueltas**).
-6. **Cierre** → `openspec archive <change>` y PR a `main` con `Closes #n` (pide confirmación).
-7. **Entrega** → `documentador` actualiza `docs/evidencias/`.
+**Por épica** (rama `<epica>-requisitos`):
+
+1. **Requisitos** → `analista` descarga la épica de la wiki si no está en `docs/epicas/` (solo puede crearla) y escribe las historias con CA. `cobertura.js` (lo lanza el orquestador) comprueba que todas las reglas y ejemplos de la épica están cubiertos.
+   **Puerta 1**: una persona crea `docs/aprobaciones/<EPICA>-historias.md` o escribe `feedback-vN.md` → el analista corrige (máx. **3 vueltas**).
+2. **Planificación** → `planificador` crea un issue `[US-n]` por historia, con prioridad, estimación y dependencias (`puerta.js` bloquea `gh issue create` sin la puerta 1). El orquestador commitea, abre el PR de requisitos y una persona lo fusiona.
+
+**Por historia** (en serie, rama `us-n-<slug>` desde `main`; una dependiente espera a que la otra esté archivada y fusionada):
+
+3. **Spec** → el orquestador crea la rama; `especificador` crea el change y pasa `openspec validate --strict`.
+   **Puerta 2**: una persona crea `docs/aprobaciones/<EPICA>-spec-<change>.md`. El orquestador commitea `spec(US-n): <change>` con el change **y** la aprobación (el hook lo exige; si la spec cambia, se re-aprueba).
+4. **Código** → `implementador` programa y escribe un test por CA, y commitea en la rama.
+5. **Calidad** → `revisor-qa` emite APROBADO / RECHAZADO. Si es RECHAZADO → vuelve al paso 4 (máx. **2 vueltas de corrección**).
+   **Puerta 3**: una persona acepta el veredicto **en el chat**; el orquestador lo anota en el registro de la historia.
+6. **Cierre** → el orquestador ejecuta `openspec archive <change>`, guarda el coste y commitea.
+7. **Entrega** → `documentador` (`incremental`) actualiza `docs/evidencias/`; el orquestador hace push y abre el PR a `main` con `Closes #n` (ambos piden confirmación). La fusión es de una persona.
 
 ---
 
@@ -88,9 +93,18 @@ flowchart TB
 ### Encargo (orquestador → subagente)
 Una o dos líneas con el identificador y las rutas. **Nunca contenido pegado.**
 
-```
-Épica <EPICA>. Entrada: docs/epicas/<EPICA>.md. Salida: docs/trabajo/<EPICA>/historias.md
-```
+| Agente | Encargo |
+|---|---|
+| analista | `Épica <EPICA>. Entrada: docs/epicas/<EPICA>.md (la descargas tú si no existe). Salida: docs/trabajo/<EPICA>/historias.md [Feedback: docs/trabajo/<EPICA>/feedback-vN.md]` |
+| planificador | `Épica <EPICA>. Entrada: docs/trabajo/<EPICA>/historias.md. Aprobación: docs/aprobaciones/<EPICA>-historias.md` |
+| especificador | `Épica <EPICA>. US-n. Issue #n. Historias: <ruta>. Épica: <ruta> [Corrección: <ruta>]` |
+| implementador | `Épica <EPICA>. US-n. Change <change>. Rama us-n-<slug>. [Corrección: docs/trabajo/<EPICA>/US-n/qa-vN.md]` |
+| revisor-qa | `Épica <EPICA>. US-n. Change <change>. Rama us-n-<slug>. Vuelta N.` |
+| documentador | `Modo: incremental \| final. Épica <EPICA>. Historia US-n. Entrada: …/registro.md. Salida: docs/evidencias/` |
+
+El especificador devuelve además la línea `CHANGE: openspec/changes/<change>/`, que el orquestador copia al
+encargo del implementador y del revisor. El `<slug>` de la rama lo elige el orquestador al crearla (antes del
+especificador), así que no tiene por qué coincidir con el del change.
 
 ### Resultado (subagente → orquestador)
 Siempre este bloque como último mensaje, y nada más:
@@ -118,7 +132,11 @@ Campos extra, solo en el agente indicado: `MAPA` (planificador), `Modo` (documen
 | `SPEC_AMBIGUA` | — | Para y devuelve la duda a quien aprobó la spec |
 
 ### Registro
-El orquestador copia cada bloque como una fila de `docs/trabajo/<EPICA>/US-n/registro.md`:
+Dos niveles: `docs/trabajo/<EPICA>/registro.md` (analista, cobertura, puerta 1, planificador con su `MAPA`)
+y `docs/trabajo/<EPICA>/US-n/registro.md` (planificación, spec, puerta 2, implementación, QA, puerta 3,
+archivo). El orquestador añade una fila por bloque y copia el bloque completo (con `NOTAS`) en la sección
+`## Bloques`. Junto a él guarda `qa-vN.md` (bloque del revisor), `spec-feedback-vN.md` (corrección de spec
+pedida por una persona, literal) y `coste-US-n.md` (`budget.js report` al cerrar):
 
 | Fase | Agente | Resultado | Vuelta | Evidencia |
 |---|---|---|---|---|
@@ -135,24 +153,26 @@ El formato del bloque RESULTADO debe vivir en `CLAUDE.md` para que todos los age
 
 | Agente | Fase | Modelo (por qué) | Entra | Sale | Escribe en |
 |---|---|---|---|---|---|
-| orquestador | Coordina | sonnet: decide si sigue, repite o para | ID de épica + RESULTADOs | encargos, `registro.md`, `qa-vN.md` | `docs/trabajo/`, `.claude/memory/` |
-| analista | 1 Requisitos | sonnet: reglas de negocio con matices | épica de la wiki (o `feedback-vN.md`) | `historias.md` con CA, cobertura y dudas | `docs/epicas/`, `docs/trabajo/` |
-| planificador | 2 Planificación | haiku: tarea mecánica con reglas fijas | historias aprobadas | issues `[US-n]` con labels | nada (crea issues con `gh`) |
-| especificador | 3a Spec | sonnet: contrato técnico preciso | issue `#n` + épica + spec viva | change de OpenSpec | `openspec/changes/` |
+| orquestador | Coordina | sonnet: decide si sigue, repite o para | ID de épica + RESULTADOs | encargos, registros, `qa-vN.md`, `coste-US-n.md`, commits `spec`/`archive`/`docs`, PRs | `docs/trabajo/`, `.claude/memory/` (versiona además `openspec/`, aprobaciones, épicas y evidencias) |
+| analista | 1 Requisitos | sonnet: reglas de negocio con matices | épica de la wiki (o `feedback-vN.md`) | `historias.md` con CA, cobertura y dudas | `docs/trabajo/*/historias.md`; solo **crear** `docs/epicas/<EPICA>.md` |
+| planificador | 2 Planificación | haiku: tarea mecánica con reglas fijas | historias aprobadas + cabecera de la épica | issues `[US-n]` con labels y `MAPA` | nada (crea issues con `gh`) |
+| especificador | 3a Spec | sonnet: contrato técnico preciso | `historias.md` + épica + spec viva (+ puerta 1) | change de OpenSpec y línea `CHANGE:` | `openspec/changes/` (sin `archive/`); no commitea |
 | implementador | 3b Código | sonnet: código y tests | change aprobado (+ `qa-vN.md` si es vuelta) | código + tests + commit | `apps/`, `packages/` |
-| revisor-qa | 4 Calidad | sonnet: juicio de calidad (opus solo en la revisión de seguridad final, justificado) | change + rama + registro | veredicto QA | nada (el orquestador guarda el veredicto) |
-| documentador | 5 Entrega | haiku: solo recopila datos | `registro.md` + git + `budget.js report` | evidencias del jurado | `docs/evidencias/` |
+| revisor-qa | 4 Calidad | sonnet: juicio de calidad (también la revisión de seguridad final: sin opus, D10) | change + rama + registro | veredicto QA | nada (el orquestador guarda el veredicto) |
+| documentador | 5 Entrega | haiku: solo recopila datos | registros + `coste-US-n.md` + git | evidencias del jurado | `docs/evidencias/` |
 
 ### orquestador
-- **Misión:** llevar una épica o CR de principio a fin delegando cada fase.
-- **Al arrancar:** lee la memoria y pregunta qué épica procesar.
-- **Si falla:** al llegar a un tope de vueltas o recibir `SPEC_BLOQUEADA`, para y resume qué falta.
-- **Nunca:** escribe historias, specs ni código; crea ficheros en `docs/aprobaciones/`.
-- **Hecho cuando:** todas las historias están aprobadas por QA, archivadas y con su PR, y ha mostrado el resumen (historias cerradas, vueltas por fase, pendientes).
+- **Misión:** llevar una épica o CR de principio a fin delegando cada fase (ficha completa en `.claude/agents/orquestador.md`).
+- **Al arrancar:** lee la memoria, pregunta qué épica procesar y retoma desde los registros si ya hay trabajo.
+- **Por épica:** rama `<epica>-requisitos` → analista → `cobertura.js` → puerta 1 (feedback hasta 3 vueltas) → planificador → commit `docs(<EPICA>)`, push y PR → espera a que una persona lo fusione.
+- **Por historia, en serie y por orden de dependencias:** rama `us-n-<slug>` desde `main` → especificador → puerta 2 → commit `spec(US-n): <change>` con la aprobación → comprobación de aprobación obsoleta (`git status --porcelain` del change) → implementador → revisor-qa (máx. 2 correcciones) → puerta 3 en el chat → `openspec archive` y commit `archive(US-n)` → coste → memoria → documentador `incremental` → commit `docs(US-n)` → push y PR (confirmación).
+- **Si falla:** `FALLO`, falta de bloque, tope de vueltas, `SPEC_BLOQUEADA`/`SPEC_AMBIGUA` o bloqueo del hook → para y resume qué falta.
+- **Nunca:** escribe historias, specs, código, épicas, aprobaciones ni evidencias; crea ficheros en `docs/aprobaciones/`; fusiona.
+- **Hecho cuando:** todas las historias están aprobadas por QA, con la puerta 3 anotada, archivadas y con su PR, y ha mostrado el resumen (historias cerradas, vueltas por fase, pendientes).
 
 ### 1 · analista
 - **Misión:** convertir una épica en historias de usuario con criterios de aceptación (CA) en Gherkin.
-- **Pasos:** descarga la épica **íntegra** con WebFetch → lee glosario y decisiones → divide en historias → escribe los CA citando la regla (E1 R4) → tabla de cobertura → sección de dudas.
+- **Pasos:** si `docs/epicas/<EPICA>.md` no existe, la descarga **íntegra** con WebFetch (el hook solo deja la carpeta `epicas/` de la wiki y solo crear, nunca sobrescribir) → lee E0, glosario, decisiones, spec viva e historias de otras épicas (numeración global `US-n`) → divide en historias → escribe los CA con la skill `redactar-gherkin` → tabla de cobertura con formato fijo → sección de dudas.
 - **En vueltas de feedback:** solo edita (Edit) las historias citadas.
 - **Con CR1 / CR2:** no reescribe historias antiguas; crea nuevas o marca "Modifica US-n".
 - **Nunca:** inventa requisitos (las ambigüedades van a "Dudas"), publica issues, estima ni escribe specs.
@@ -162,13 +182,14 @@ El formato del bloque RESULTADO debe vivir en `CLAUDE.md` para que todos los age
 - **Misión:** publicar las historias aprobadas como issues con prioridad, estimación y dependencias.
 - **Pasos:** comprueba que existe `docs/aprobaciones/<EPICA>-historias.md` → prioridad heredada de la épica → estimación por nº de CA (1–3 `S`, 4–6 `M`, >6 `L`) → dependencias ("Depende de #1") → `gh issue create` con la plantilla y labels → devuelve `US-n → #n`.
 - **Nunca:** decide qué entra en el producto ni asigna personas.
-- **Decisión abierta:** ¿estima el planificador con reglas fijas (haiku) o lo propone el analista y se aprueba en la puerta 1? Hay que elegir una y justificarla.
+- **Decidido (D12):** estima el planificador con reglas fijas (haiku), fuera de la puerta 1: es determinista y barato.
 
 ### 3 · especificador
 - **Misión:** convertir una historia aprobada en un change de OpenSpec.
 - **Sale:** `openspec/changes/<change>/` con `proposal.md`, `tasks.md`, `design.md` (opcional) y `specs/…/spec.md` (requisitos con escenarios).
-- **Si falla:** si `openspec validate` falla, corrige (máx. 2 intentos) o devuelve FALLO.
-- **Nunca:** escribe código.
+- **Si falla:** si `openspec validate` falla, corrige (máx. 2 intentos) o devuelve FALLO. Sin puerta 1 o con una dependencia sin archivar, FALLO.
+- **Corrección:** con `Corrección: <ruta>` edita solo lo que pide el informe de un change aún no archivado; la puerta 2 queda obsoleta.
+- **Nunca:** escribe código, edita specs vivas ni `archive/`, ni hace commits (versiona y archiva el orquestador).
 - **Hecho cuando:** `openspec validate` pasa y cada CA tiene al menos un requisito.
 
 ### 4 · implementador
@@ -192,7 +213,7 @@ El formato del bloque RESULTADO debe vivir en `CLAUDE.md` para que todos los age
 
 ### 6 · documentador
 - **Misión:** mantener `docs/evidencias/` al día.
-- **Sale:** `trazabilidad.md`, `cambios-requisitos.md`, `coste.md` y las cifras de `sistema-agentes.md`.
+- **Sale:** `trazabilidad/US-n.md` (+ índice en modo final), `cambios-requisitos.md`, `lecciones.md` y las tablas de `sistema-agentes.md`. El coste lo cita de `docs/trabajo/<EPICA>/coste-US-n.md`; la puerta 3, de la fila `Puerta 3` del registro.
 - **Nunca:** inventa cifras; solo usa las que salen de los ficheros. Si falta un dato, lo marca como pendiente.
 - **Hecho cuando:** cada historia cerrada aparece en `trazabilidad.md` enlazada a épica, issue, spec, test y commit.
 
@@ -208,7 +229,7 @@ El formato del bloque RESULTADO debe vivir en `CLAUDE.md` para que todos los age
 
 **Reglas**
 - **La leen los 7 agentes al empezar** (está en sus instrucciones). Nunca se pega en los encargos.
-- **Solo la escribe el orquestador, y solo tras confirmación humana** en una puerta.
+- **Solo la escribe el orquestador**, sin pedir confirmación (D3) y avisando en el chat de lo escrito. Los subagentes proponen entradas en `NOTAS`.
 - **Pequeña:** si un fichero pasa de una página, se resume.
 - No usamos el campo `memory:` de los subagentes: escribe en `.claude/agent-memory/`, que no está permitido en `settings.json` y pediría permiso cada vez.
 
@@ -218,8 +239,8 @@ El formato del bloque RESULTADO debe vivir en `CLAUDE.md` para que todos los age
 
 | Skill | Contenido | La usan |
 |---|---|---|
-| `redactar-gherkin` | Formato de los CA: `Escenario: CAx`, Dado/Cuando/Entonces, cita de la regla, ejemplo | analista, especificador (el revisor-qa la usará cuando exista) |
-| `guardarrailes` | Scripts de los hooks (`proteger-rutas.js`, `puerta.js`, `cobertura.js`) y tabla de zonas por rol | todos (hooks), revisor-qa |
+| `redactar-gherkin` | Formato de los CA: `Escenario: CAx`, Dado/Cuando/Entonces, cita de la regla, ejemplo, y lista «¿el test cubre el CA?» | analista y revisor-qa (precargada con `skills:` en su frontmatter) |
+| `guardarrailes` | Scripts de los hooks (`proteger-rutas.js`, `puerta.js`), `cobertura.js` (lo lanza el orquestador) y tabla de zonas por rol | todos (hooks), orquestador |
 
 ---
 
@@ -234,13 +255,13 @@ El formato del bloque RESULTADO debe vivir en `CLAUDE.md` para que todos los age
 
 | Agente | tools |
 |---|---|
-| orquestador | Read, Write, Edit, Glob, Grep, Bash, Agent(analista, planificador, especificador, implementador, revisor-qa, documentador) |
-| analista | Read, Write, Edit, Glob, WebFetch — **sin Bash** |
+| orquestador | Read, Write, Edit, Glob, Grep, Bash, Agent(analista, planificador, especificador, implementador, revisor-qa, documentador). Bash limitado por `proteger-rutas.js orquestador`: lectura, ramas `us-n-*`/`<epica>-requisitos`/`docs-evidencias*`/`main`, `git add` dentro de `versiona`, commits `spec`/`archive`/`docs` con formato cerrado, `openspec validate\|list\|show\|archive`, `cobertura.js`, `budget.js report`, `git push` de la rama actual, `git pull --ff-only` en `main`, `gh pr create\|list\|view` (sin merge) |
+| analista | Read, Write, Edit, Glob, Grep, WebFetch (solo la carpeta `epicas/` de la wiki, por hook) — **sin Bash** |
 | planificador | Read, Bash (solo `gh issue/label`) — **sin Write ni Edit** |
 | especificador | Read, Write, Edit, Glob, Bash (solo `openspec validate/list/show`) |
 | implementador | Read, Write, Edit, Glob, Grep, Bash (solo tests y git) |
 | revisor-qa | Read, Grep, Glob, Bash — **sin Write ni Edit**. Bash limitado por `proteger-rutas.js`: lectura (`git status\|diff\|log\|show` también entre `main` y `us-n-<slug>`, `ls`), `npx vitest run`, `npm test`, `npm ci`, `npm audit` (solo `--audit-level`, `--omit=dev`, `--json`), `git switch us-n-<slug>` y `git switch main` |
-| documentador | Read, Write, Edit, Glob, Bash (solo `git log`, `gh pr list`, `budget.js report`) |
+| documentador | Read, Write, Edit, Glob, Grep, Bash (solo lectura: `git log\|diff\|show\|status`, `ls`) |
 
 - **Write** = crear o sobrescribir un fichero entero. **Edit** = cambiar un trozo de un fichero existente (más barato en tokens).
 - **Bash también puede escribir ficheros**, por eso a quien lo tiene se le limitan los comandos con un hook.
@@ -255,8 +276,8 @@ Cada agente **solo** puede escribir en su zona; todo lo demás está bloqueado p
 | Puerta | Cuándo | Cómo aprueba una persona | Qué la hace técnica |
 |---|---|---|---|
 | 1 · historias | Tras el analista y `cobertura.js` | Crea `docs/aprobaciones/<EPICA>-historias.md` con su nombre, o escribe `feedback-vN.md` | Ningún agente puede escribir en `docs/aprobaciones/`; `puerta.js` bloquea `gh issue create` sin ese fichero |
-| 2 · spec | Tras `openspec validate` | Crea `docs/aprobaciones/<EPICA>-spec-<change>.md` | El orquestador no lanza al implementador sin el fichero; el implementador no puede tocar `openspec/` |
-| 3 · veredicto QA | Tras el revisor-qa | Acepta el veredicto; la fusión a `main` la confirma una persona | El revisor no tiene Write: quien produce no valida |
+| 2 · spec | Tras `openspec validate` | Crea `docs/aprobaciones/<EPICA>-spec-<change>.md` (y lo **modifica** para re-aprobar tras una corrección) | El commit `spec(US-n)` del orquestador exige el change y su aprobación en el mismo commit; el implementador no puede commitear sin ese fichero ni tocar `openspec/` |
+| 3 · veredicto QA | Tras el revisor-qa | Dice «sí» en el chat; el orquestador lo anota en el registro (D15). La fusión a `main` la hace una persona | El revisor no tiene Write: quien produce no valida. Sin fichero: la puerta 3 no tiene bloqueo técnico propio (riesgo asumido) |
 
 ### Otros controles
 - Topes: 3 vueltas en requisitos, 2 en QA, 2 intentos por test, `maxTurns` en cada subagente.
@@ -273,9 +294,8 @@ Cada agente **solo** puede escribir en su zona; todo lo demás está bloqueado p
 | Aprobar las historias (puerta 1) | Un requisito mal entendido se propaga a spec, código y tests |
 | Aprobar la spec (puerta 2) | La spec es la fuente de verdad; aprobarla es aceptar el contrato |
 | Aceptar el veredicto de QA (puerta 3) | Un agente nunca se aprueba a sí mismo |
-| Fusionar a `main` y `git push` | Lo que hay en `main` es lo único que cuenta |
+| Fusionar a `main`; `git push` y `gh pr create` solo con confirmación humana | Lo que hay en `main` es lo único que cuenta |
 | Editar las épicas o resolver sus ambigüedades | Son de la organización; las dudas se consultan al coach |
-| Escribir en la memoria sin confirmación | Evita ruido y conclusiones erróneas |
 | Diseñar y cambiar los propios agentes | Lo hace el equipo a partir de los fallos observados |
 
 ---
@@ -295,12 +315,12 @@ Objetivo para el pitch: **0 agentes modificados** para absorber CR1 y CR2.
 
 ## 11. Eficiencia y coste (criterio E)
 
-- Haiku en planificador y documentador; opus solo en la revisión de seguridad final y justificado.
+- Haiku en planificador y documentador; sonnet en el resto, también en la revisión de seguridad final (sin opus, D10).
 - Encargos con rutas y retornos con el bloque RESULTADO.
 - Topes de vueltas y `maxTurns`.
 - `npx vitest run <fichero>` en lugar de la suite completa en cada paso.
 - `/clear` del orquestador entre historias, retomando desde `registro.md`.
-- Medir: `node .claude/hooks/budget.js report` al cerrar cada historia y al final → `docs/evidencias/coste.md`.
+- Medir: `node .claude/hooks/budget.js report` al cerrar cada historia → `docs/trabajo/<EPICA>/coste-US-n.md` (lo guarda el orquestador y lo cita el documentador).
 
 ---
 
@@ -312,8 +332,9 @@ Objetivo para el pitch: **0 agentes modificados** para absorber CR1 y CR2.
 | Historia | Issue `[US-n] <verbo + objeto>`, label `historia`, "Parte de la épica <EPICA>" |
 | CA | `Escenario: CAx <nombre>` en Gherkin, citando la regla |
 | Change | `openspec/changes/<epica>-<slug>/` |
-| Rama | `us-n-<slug>` |
-| Commit | `feat(US-n): <qué> [change: <change>]` |
+| Rama | `us-n-<slug>` (historia) · `<epica>-requisitos` (historias y puerta 1) · `docs-evidencias*` (modo final) |
+| Commit | `feat\|fix\|test(US-n): <qué> [change: <change>]` (implementador) · `spec\|archive(US-n): <change>` y `docs(US-n\|<EPICA>\|evidencias): …` (orquestador) |
+| Cobertura | `\| <EPICA> R<n> \| US-n · CAx \|` y `\| <EPICA> Ejemplo: <Caso> \| … \|`; `US-n` global y estable, `CAx` por historia |
 | Test | `it('[US-n] CAx <descripción>', …)` |
 | PR | A `main` con `Closes #n` y CI en verde |
 | Trabajo intermedio | `docs/trabajo/<EPICA>/…` |
@@ -337,9 +358,10 @@ Objetivo para el pitch: **0 agentes modificados** para absorber CR1 y CR2.
 │   ├── redactar-gherkin/SKILL.md
 │   └── guardarrailes/
 │       ├── SKILL.md
-│       ├── proteger-rutas.js
-│       ├── puerta.js
-│       └── cobertura.js
+│       ├── zonas.json
+│       ├── proteger-rutas.js   (+ .test.js)
+│       ├── puerta.js           (+ .test.js)
+│       └── cobertura.js        (+ .test.js)
 └── memory/
     ├── glosario.md
     ├── decisiones.md
@@ -347,9 +369,12 @@ Objetivo para el pitch: **0 agentes modificados** para absorber CR1 y CR2.
 CLAUDE.md
 docs/
 ├── epicas/
-├── trabajo/<EPICA>/US-n/registro.md
+├── trabajo/<EPICA>/
+│   ├── historias.md · registro.md · feedback-vN.md · coste-US-n.md
+│   └── US-n/registro.md · qa-vN.md · spec-feedback-vN.md
 ├── aprobaciones/
-└── evidencias/
+├── evidencias/
+└── cambios-*.md                (decisiones de diseño por agente)
 openspec/
 ├── specs/
 └── changes/
@@ -375,10 +400,12 @@ Cómo se arranca: `claude --agent orquestador`.
 ## 15. Pendiente de decidir
 
 - [ ] **Reparto**: quién diseña cada agente y cada skill (el orquestador, compartido).
-- [ ] **Planificador**: ¿reglas fijas con haiku o el analista propone prioridad y estimación?
-- [ ] **Hooks de Bash**: lista de comandos permitidos por agente.
-- [ ] **OpenSpec**: comprobar que `openspec init` instaló los comandos para Claude Code (`.claude/commands/opsx/` o skills `openspec-*`); ahora no aparecen.
-- [ ] **URL de la wiki**: en `.claude/hints/epicas.md` pone `Agentic-Hackthon`; la buena es `Agentic-Hackathon`.
+- [x] **Planificador**: reglas fijas con haiku (D12).
+- [x] **Hooks de Bash**: lista de comandos por agente en `zonas.json` (ver `SKILL.md` de `guardarrailes`).
+- [x] **OpenSpec**: comprobado en la fase 6 del plan del orquestador (OpenSpec 2.2.0).
+- [x] **URL de la wiki**: el hook del analista admite `Agentic-Hackathon` y `Agentic-Hackthon` (pistas); ver `decisiones.md`.
+- [ ] **infra-base** (del proyecto, no del sistema de agentes): monorepo montado por una persona, sin change (D4).
+- [ ] **Prueba en vivo** del orquestador: será E0 (D8, sin prueba de humo; E0 es de contexto y solo prueba el arranque y el camino de `FALLO`).
 - [ ] **Diagrama para el jurado**: Mermaid en `docs/evidencias/sistema-agentes.md` (o PNG exportado).
 
 ---
