@@ -24,5 +24,21 @@
       ".git/**"
     ],
     "bash": ["gh-issue", "gh-label"]
+    },
+  "documentador": {
+    "escribe": ["docs/evidencias/**"],
+    "casillas": [],
+    "nunca": [
+      "openspec/**",
+      "docs/epicas/**",
+      "docs/aprobaciones/**",
+      "docs/trabajo/**",
+      "apps/**",
+      "packages/**",
+      ".claude/**",
+      ".github/**",
+      ".git/**"
+    ],
+    "bash": ["lectura"]
   }
 }

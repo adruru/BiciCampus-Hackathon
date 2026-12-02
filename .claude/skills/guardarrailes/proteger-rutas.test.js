@@ -188,6 +188,23 @@ bloqueado('planificador no escribe en apps', W('apps/api/src/x.ts'), P);
 bloqueado('implementador sigue sin gh', B("gh issue create --title 'x' --body 'y'"));
 permitido('implementador: comillas con salto de línea en un commit', B(`git commit -m "${MSG}" -m "linea1\nlinea2"`));
 
+// ---- documentador: solo docs/evidencias y lectura ----
+const D = { rol: 'documentador' };
+permitido('documentador escribe una ficha de trazabilidad', W('docs/evidencias/trazabilidad/US-1.md'), D);
+permitido('documentador edita cambios-requisitos', E('docs/evidencias/cambios-requisitos.md', 'a', 'b'), D);
+permitido('documentador: git log por historia', B('git log --grep "US-1" --format="%h %s"'), D);
+bloqueado('documentador no escribe en trabajo', W('docs/trabajo/E1/US-1/registro.md'), D);
+bloqueado('documentador no escribe en aprobaciones', W('docs/aprobaciones/E1-historias.md'), D);
+bloqueado('documentador no escribe en la memoria', W('.claude/memory/lecciones.md'), D);
+bloqueado('documentador no escribe en apps', W('apps/api/src/x.ts'), D);
+bloqueado('documentador no escribe en openspec', W('openspec/changes/e1-estaciones/tasks.md'), D);
+bloqueado('documentador no escribe en el README', W('README.md'), D);
+bloqueado('documentador no puede ir a ../', W('docs/evidencias/../aprobaciones/x.md'), D);
+bloqueado('documentador sin gh', B('gh issue list'), D);
+bloqueado('documentador sin git push', B('git push'), D);
+bloqueado('documentador sin git commit', B(`git commit -m "${MSG}"`), D);
+bloqueado('documentador sin redirecciones', B('git log > docs/evidencias/x.md'), D);
+
 // ---- cierre en caso de error ----
 bloqueado('stdin vacío', '');
 bloqueado('JSON roto', 'esto no es json');
