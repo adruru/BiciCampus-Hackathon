@@ -9,6 +9,9 @@
 // (E5), citada por posición como R<n>. Ejemplos: primera columna de la tabla de la sección
 // "Ejemplos…", si existe.
 //
+// Además, todo CA definido en las historias (`Escenario: CAx`) debe aparecer en la tabla: si falta
+// alguno es un hueco (exit 1) y el informe lista cuáles.
+//
 // Lo lanza el orquestador antes de la puerta 1. Imprime un informe en Markdown.
 // exit 0 = cobertura completa · 1 = huecos · 2 = no se puede comprobar (falta un fichero, épica
 // de contexto, épica sin reglas reconocibles o parámetro inválido).
@@ -107,8 +110,10 @@ function comprobar(epica, e, h) {
   }
   for (const r of e.reglas) if (!(cubiertas.get(r) ?? []).length) huecos.push(`${epica} ${r}: sin CA`);
   for (const x of e.ejemplos) if (!(cubiertas.get(`ejemplo:${norm(x)}`) ?? []).length) huecos.push(`${epica} Ejemplo: ${x}: sin CA`);
+  // Todo CA definido en las historias tiene que aparecer en la tabla de cobertura (fallo, no aviso).
   const citados = new Set(h.filas.flatMap((f) => f.refs));
-  for (const ca of h.cas) if (!citados.has(ca)) avisos.push(`${ca}: no aparece en la tabla de cobertura`);
+  const sinTabla = [...h.cas].filter((ca) => !citados.has(ca));
+  if (sinTabla.length) huecos.push(`${sinTabla.length} CA de las historias no aparecen en la tabla de cobertura: ${sinTabla.join(', ')}`);
   return { huecos: [...new Set(huecos)], avisos };
 }
 

@@ -126,10 +126,19 @@ test('sin sección de cobertura', () => {
   const h = parseHistorias(hist(COMPLETA).replace('## Cobertura', '## Cobertura (borrador)'), 'X1');
   assert.ok(comprobar('X1', parseEpica(EPICA), h).huecos.includes('falta la sección `## Cobertura` en historias.md'));
 });
-test('aviso: CA que no aparece en la cobertura', () => {
-  const r = comprobar('X1', parseEpica(EPICA), parseHistorias(hist(COMPLETA, '\n## [US-2] Otra\n\n```gherkin\nEscenario: CA1 x\n```\n'), 'X1'));
-  assert.deepEqual(r.huecos, []);
-  assert.deepEqual(r.avisos, ['US-2 · CA1: no aparece en la tabla de cobertura']);
+const EXTRA = '\n## [US-2] Otra\n\n```gherkin\nEscenario: CA1 x\nEscenario: CA2 y\nEscenario: CA3 z\n```\n';
+test('CA definido que no aparece en la cobertura: hueco (no aviso) con la lista de los que faltan', () => {
+  const r = comprobar('X1', parseEpica(EPICA), parseHistorias(hist(COMPLETA, EXTRA), 'X1'));
+  assert.deepEqual(r.huecos, ['3 CA de las historias no aparecen en la tabla de cobertura: US-2 · CA1, US-2 · CA2, US-2 · CA3']);
+  assert.deepEqual(r.avisos, []);
+});
+test('CLI: CA fuera de la tabla → exit 1, INCOMPLETA y lista los CA (aunque cada regla tenga algún CA)', () => {
+  escribir('docs/epicas/X1.md', EPICA);
+  escribir('docs/trabajo/X1/historias.md', hist(COMPLETA, EXTRA));
+  const r = run('X1');
+  assert.equal(r.status, 1, r.stderr);
+  assert.match(r.stdout, /Resultado: INCOMPLETA/);
+  assert.match(r.stdout, /US-2 · CA1, US-2 · CA2, US-2 · CA3/);
 });
 
 test('CLI: completa → exit 0 e informe', () => {

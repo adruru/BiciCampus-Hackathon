@@ -124,6 +124,7 @@ NOTAS: <nº de historias, nº de CA y nº de dudas; máx. 3 líneas>
 
 **Siempre**
 - Cubre cada regla de la épica y, si la sección existe, cada caso de «Ejemplos para los tests de aceptación».
+- Todos los CA deben aparecer en la tabla de cobertura: cada `Escenario: CAx` de cada historia va en alguna fila de `## Cobertura`. `cobertura.js` da fallo (no aviso) si falta alguno.
 - Escribe los CA según la skill `redactar-gherkin` (un solo `Cuando`, datos de la semilla, códigos
   literales, escenario de error o de límite). Cada escenario debe poder convertirse en un test sin preguntas.
 - Sigue las convenciones de `CLAUDE.md`. Aquí no se repiten.
@@ -164,6 +165,7 @@ escribe el orquestador.
 
 - Cada regla y cada caso de aceptación de la épica aparece en algún CA (la tabla de cobertura no deja
   huecos; lo comprobará `cobertura.js`, que lanza el orquestador).
+- Todos los CA definidos en las historias aparecen en la tabla de cobertura.
 - Cada código de error del contrato aparece literalmente.
 - Cada escenario se puede convertir en test sin preguntas.
 - Has escrito solo `docs/trabajo/<EPICA>/historias.md` (y, si no existía, `docs/epicas/<EPICA>.md`) y has

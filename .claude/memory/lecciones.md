@@ -5,3 +5,4 @@ o al llegar a un tope. Máximo una página: si crece, se resume.
 
 | Qué falló | Agente cambiado | Vueltas | Fecha |
 |---|---|---|---|
+| `cobertura.js` dio E1 por COMPLETA con 6 CA fuera de la tabla de cobertura (US-4 CA3, CA4, CA6, CA7, CA8; US-5 CA3): solo avisaba | `cobertura.js` (ahora falla y lista los CA que faltan) y `analista` (regla: todos los CA en la tabla) | 1 (ciclo 1 de E1) | 2026-12-02 |

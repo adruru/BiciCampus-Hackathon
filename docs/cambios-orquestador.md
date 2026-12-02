@@ -83,3 +83,15 @@ revisor comprueba la zona solo en los commits `feat|fix|test(US-n)` (`git log ma
 - [x] Fase 6: `/setup`, OpenSpec, `gh auth status`, labels y `budget.js report` (hecha antes; OpenSpec 2.2.0 confirma `openspec archive -y/--yes`).
 - [ ] Fase 8: E0 como primera ejecución real (arranque, analista, `FALLO` de contexto, registro y vuelta a `main`); después, la primera épica con reglas: vigilar registros, aprobaciones, commits, topes y coste, y anotar lo que falle en `lecciones.md`.
 - [ ] D11: reflexión del equipo en `docs/evidencias/lecciones.md` (una persona, día 3).
+
+## 7. `cobertura.js`: un CA fuera de la tabla es un fallo
+
+**Qué pasó.** En el primer ciclo de E1, `cobertura.js` dio la cobertura por COMPLETA aunque la tabla de `historias.md` no incluía 6 CA (US-4 CA3, CA4, CA6, CA7, CA8 y US-5 CA3). Solo emitía un aviso, que no impide pasar a la puerta 1.
+
+**Cambio.** Además de comprobar que cada regla y cada ejemplo de la épica tiene algún CA, `cobertura.js` comprueba que todos los `Escenario: CAx` definidos en las historias aparecen en la tabla `## Cobertura`. Si falta alguno es un hueco: exit 1, `Resultado: INCOMPLETA` y una línea `N CA de las historias no aparecen en la tabla de cobertura: US-n · CAx, …`. El campo `avisos` queda siempre vacío.
+
+**Analista.** Regla nueva en `.claude/agents/analista.md` (y en «Hecho cuando»): todos los CA deben aparecer en la tabla de cobertura.
+
+**Pruebas** (`cobertura.test.js`): sustituyen a la prueba del aviso; una de función y otra de CLI con CA fuera de la tabla (exit 1 y lista de CA).
+
+**Lección** anotada en `.claude/memory/lecciones.md`.
