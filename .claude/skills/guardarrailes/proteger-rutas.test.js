@@ -1,0 +1,162 @@
+'use strict';
+// Pruebas de proteger-rutas.js.  Ejecutar:
+//   node --test .claude/skills/guardarrailes/proteger-rutas.test.js
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync, execFileSync } = require('node:child_process');
+
+const SCRIPT = path.join(__dirname, 'proteger-rutas.js');
+const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'guardarrailes-')));
+const fuera = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'guardarrailes-fuera-')));
+
+const git = (...a) => execFileSync('git', a, { cwd: root, stdio: 'pipe' });
+const escribir = (rel, txt = '') => {
+  const f = path.join(root, rel);
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, txt);
+};
+
+test.before(() => {
+  git('init', '-q', '-b', 'main');
+  git('symbolic-ref', 'HEAD', 'refs/heads/us-1-x');
+  escribir('apps/api/src/a.ts', 'export {}\n');
+  escribir('docs/aprobaciones/E1-spec-e1-estaciones.md', 'Aprobado: Ana\n');
+  escribir('docs/aprobaciones/E1-spec-e1-vacio.md', '');
+  escribir('openspec/changes/e1-estaciones/tasks.md', '- [ ] 1.1 a\n- [x] 1.2 b\n');
+  escribir('openspec/changes/e1-estaciones/proposal.md', 'x');
+  git('add', 'apps/api/src/a.ts');
+});
+test.after(() => {
+  fs.rmSync(root, { recursive: true, force: true });
+  fs.rmSync(fuera, { recursive: true, force: true });
+});
+
+function run(input, { rol = 'implementador', script = SCRIPT } = {}) {
+  return spawnSync(process.execPath, [script, rol], {
+    input: typeof input === 'string' ? input : JSON.stringify(input),
+    encoding: 'utf8',
+    env: { ...process.env, CLAUDE_PROJECT_DIR: root },
+  });
+}
+const permitido = (nombre, input, o) => test(`permite: ${nombre}`, () => {
+  const r = run(input, o);
+  assert.equal(r.status, 0, r.stderr);
+});
+const bloqueado = (nombre, input, o) => test(`bloquea: ${nombre}`, () => {
+  const r = run(input, o);
+  assert.equal(r.status, 2, `debía bloquear; stderr=${r.stderr}`);
+});
+
+const W = (file_path, content = 'x') => ({ tool_name: 'Write', tool_input: { file_path, content } });
+const E = (file_path, o, n) => ({ tool_name: 'Edit', tool_input: { file_path, old_string: o, new_string: n } });
+const M = (file_path, edits) => ({ tool_name: 'MultiEdit', tool_input: { file_path, edits } });
+const B = (command) => ({ tool_name: 'Bash', tool_input: { command } });
+const TASKS = 'openspec/changes/e1-estaciones/tasks.md';
+const MSG = 'feat(US-1): lista estaciones [change: e1-estaciones]';
+
+// ---- escritura: zonas ----
+permitido('apps/', W('apps/api/src/b.ts'));
+permitido('packages/', W('packages/shared/index.ts'));
+permitido('ruta absoluta dentro de apps/', W(path.join(root, 'apps', 'api', 'src', 'c.ts')));
+for (const p of ['docs/aprobaciones/x.md', 'docs/epicas/E1.md', 'openspec/specs/x/spec.md',
+  'openspec/changes/e1-estaciones/proposal.md', '.claude/agents/x.md', '.claude/settings.json',
+  'package.json', '.github/workflows/ci.yml', '.git/config']) {
+  bloqueado(`escribir en ${p}`, W(p));
+}
+bloqueado('Edit en docs/aprobaciones', E('docs/aprobaciones/x.md', 'a', 'b'));
+bloqueado('NotebookEdit fuera de zona', { tool_name: 'NotebookEdit', tool_input: { notebook_path: 'docs/n.ipynb' } });
+
+// ---- escritura: evasión de rutas ----
+bloqueado('apps/../docs/aprobaciones', W('apps/../docs/aprobaciones/x.md'));
+bloqueado('barras de Windows', W('apps\\..\\docs\\aprobaciones\\x.md'));
+bloqueado('mayúsculas distintas', W('Docs/Aprobaciones/x.md'));
+bloqueado('ruta absoluta fuera del proyecto', W(path.join(fuera, 'x.txt')));
+bloqueado('ruta UNC', W('\\\\servidor\\share\\x.txt'));
+bloqueado('ruta vacía', W(''));
+test('bloquea: junction/symlink que sale de apps/', (t) => {
+  try { fs.symlinkSync(fuera, path.join(root, 'apps', 'salida'), 'junction'); }
+  catch { return t.skip('no se pudo crear el enlace (omitido en este entorno)'); }
+  assert.equal(run(W('apps/salida/x.txt')).status, 2);
+});
+
+// ---- tasks.md: solo casillas ----
+permitido('Edit [ ]→[x]', E(TASKS, '- [ ] 1.1 a', '- [x] 1.1 a'));
+permitido('Write con una casilla marcada', W(TASKS, '- [x] 1.1 a\n- [x] 1.2 b\n'));
+permitido('MultiEdit solo casillas', M(TASKS, [{ old_string: '- [ ] 1.1 a', new_string: '- [x] 1.1 a' }]));
+bloqueado('Edit [x]→[ ]', E(TASKS, '- [x] 1.2 b', '- [ ] 1.2 b'));
+bloqueado('Edit que cambia el texto', E(TASKS, '- [ ] 1.1 a', '- [x] 1.1 otra cosa'));
+bloqueado('Write que añade una línea', W(TASKS, '- [x] 1.1 a\n- [x] 1.2 b\n- [ ] 1.3 c\n'));
+bloqueado('Write que desmarca otra casilla', W(TASKS, '- [ ] 1.1 a\n- [ ] 1.2 b\n'));
+bloqueado('MultiEdit con un cambio malo', M(TASKS, [
+  { old_string: '- [ ] 1.1 a', new_string: '- [x] 1.1 a' },
+  { old_string: '- [x] 1.2 b', new_string: '- [x] 1.2 c' }]));
+bloqueado('crear un tasks.md nuevo', W('openspec/changes/otro/tasks.md', '- [x] a\n'));
+
+// ---- Bash permitido ----
+for (const c of ['npx vitest run apps/api/src/a.test.ts', 'npx vitest run -t "[US-1] CA1 lista"', 'npm test',
+  'npm test 2>&1 | tail -20', 'npm run build', 'npm ci', 'npm test -w apps/api', 'git status', 'git diff',
+  'git log', 'git branch --show-current', 'ls apps', 'pwd', 'git switch us-2-reservas',
+  'git switch -c us-2-reservas', 'git checkout -b us-2-reservas', 'git add apps/api/src/a.ts',
+  `git add ${TASKS}`, 'git add apps packages']) {
+  permitido(c, B(c));
+}
+
+// ---- Bash bloqueado ----
+for (const c of ['npx vitest run docs/x.test.ts', 'npx vitest watch', 'npx vitest run --config x.ts',
+  'npm install lodash', 'npm run evil', 'npm test; rm -rf x', 'npm test && rm x', 'npm test || x',
+  'npm test $(whoami)', 'npm test `whoami`', 'npm test > salida.txt', 'npm test\nrm x',
+  'git push', 'git push origin main', 'gh pr create', 'curl http://localhost:3001', 'rm apps/x',
+  'sed -i s/a/b/ apps/x', 'node -e "1"', 'cat > apps/x', 'echo hola | tee apps/x', 'git log --output=x',
+  'git add -A', 'git add .', 'git add docs/x.md', 'git add openspec/changes/e1-estaciones/proposal.md',
+  'git add apps/*', 'git switch main', 'git checkout -- apps/x', 'git reset --hard', 'git stash']) {
+  bloqueado(c.replace(/\n/g, '\\n'), B(c));
+}
+
+// ---- git commit ----
+permitido('commit correcto', B(`git commit -m "${MSG}"`));
+permitido('commit tipo fix', B('git commit -m "fix(US-1): corrige X [change: e1-estaciones]"'));
+permitido('commit con segundo -m (trailer)',
+  B(`git commit -m "${MSG}" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"`));
+bloqueado('commit sin aprobación', B('git commit -m "feat(US-1): x [change: otro]"'));
+bloqueado('commit con aprobación vacía', B('git commit -m "feat(US-1): x [change: e1-vacio]"'));
+bloqueado('mensaje mal formado', B('git commit -m "arreglos varios"'));
+bloqueado('tipo no permitido', B('git commit -m "chore(US-1): x [change: e1-estaciones]"'));
+for (const f of ['-a', '--amend', '--no-verify', '-n']) {
+  bloqueado(`commit con ${f}`, B(`git commit ${f} -m "${MSG}"`));
+}
+test('bloquea: commit en main', () => {
+  git('symbolic-ref', 'HEAD', 'refs/heads/main');
+  try { assert.equal(run(B(`git commit -m "${MSG}"`)).status, 2); }
+  finally { git('symbolic-ref', 'HEAD', 'refs/heads/us-1-x'); }
+});
+test('bloquea: commit con un fichero fuera de zona en staging', () => {
+  git('add', 'docs/aprobaciones/E1-spec-e1-vacio.md');
+  try { assert.equal(run(B(`git commit -m "${MSG}"`)).status, 2); }
+  finally { git('rm', '--cached', '-q', '--', 'docs/aprobaciones/E1-spec-e1-vacio.md'); }
+});
+
+// ---- cierre en caso de error ----
+bloqueado('stdin vacío', '');
+bloqueado('JSON roto', 'esto no es json');
+bloqueado('sin tool_input', { tool_name: 'Write' });
+bloqueado('rol desconocido', W('apps/a.ts'), { rol: 'nadie' });
+bloqueado('herramienta Agent', { tool_name: 'Agent', tool_input: {} });
+bloqueado('herramienta WebFetch', { tool_name: 'WebFetch', tool_input: { url: 'https://x.y' } });
+test('bloquea: zonas.json ausente', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'guardarrailes-sz-'));
+  try {
+    fs.copyFileSync(SCRIPT, path.join(d, 'proteger-rutas.js'));
+    assert.equal(run(W('apps/a.ts'), { script: path.join(d, 'proteger-rutas.js') }).status, 2);
+    fs.writeFileSync(path.join(d, 'zonas.json'), '{');
+    assert.equal(run(W('apps/a.ts'), { script: path.join(d, 'proteger-rutas.js') }).status, 2);
+  } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+test('envoltorio: script inexistente + "|| exit 2" termina con 2', (t) => {
+  const falso = path.join(root, 'no-existe.js').split(path.sep).join('/');
+  const r = spawnSync('sh', ['-c', `node "${falso}" implementador || exit 2`], { encoding: 'utf8' });
+  if (r.error) return t.skip('sh no disponible');
+  assert.equal(r.status, 2);
+});
