@@ -586,3 +586,38 @@ test('envoltorio: script inexistente + "|| exit 2" termina con 2', (t) => {
   if (r.error) return t.skip('sh no disponible');
   assert.equal(r.status, 2);
 });
+
+// ---- agent_type: manda sobre el argumento (hook del orquestador disparado por un subagente) ----
+const conAgente = (input, agent_type) => ({ ...input, agent_type });
+const ORQ = { rol: 'orquestador' };
+permitido('argumento orquestador + agent_type analista: docs/trabajo/E1/historias.md',
+  conAgente(W('docs/trabajo/E1/historias.md'), 'analista'), ORQ);
+permitido('argumento orquestador + agent_type implementador: apps/',
+  conAgente(W('apps/api/src/b.ts'), 'implementador'), ORQ);
+bloqueado('argumento orquestador + agent_type implementador: docs/trabajo/ (zona del implementador, no la del orquestador)',
+  conAgente(W('docs/trabajo/E1/registro.md'), 'implementador'), ORQ);
+bloqueado('argumento implementador + agent_type orquestador: apps/ (manda agent_type)',
+  conAgente(W('apps/api/src/b.ts'), 'orquestador'), { rol: 'implementador' });
+bloqueado('agent_type desconocido', conAgente(W('apps/api/src/b.ts'), 'intruso'), ORQ);
+bloqueado('agent_type vacío', conAgente(W('apps/api/src/b.ts'), ''), ORQ);
+bloqueado('agent_type no es texto', conAgente(W('apps/api/src/b.ts'), 7), ORQ);
+bloqueado('agent_type prototipo (constructor)', conAgente(W('apps/api/src/b.ts'), 'constructor'), ORQ);
+permitido('sin agent_type: el orquestador escribe en docs/trabajo/', W('docs/trabajo/E1/registro.md'), ORQ);
+bloqueado('sin agent_type: el orquestador no escribe en apps/', W('apps/api/src/b.ts'), ORQ);
+bloqueado('sin agent_type: el orquestador no escribe historias.md', W('docs/trabajo/E1/historias.md'), ORQ);
+test('el mensaje de bloqueo dice qué rol se ha aplicado', () => {
+  const a = run(conAgente(W('docs/aprobaciones/x.md'), 'analista'), ORQ);
+  assert.equal(a.status, 2);
+  assert.match(a.stderr, /rol aplicado: analista/);
+  const b = run(W('apps/api/src/b.ts'), ORQ);
+  assert.match(b.stderr, /rol aplicado: orquestador/);
+  const c = run(conAgente(W('apps/a.ts'), 'intruso'), ORQ);
+  assert.match(c.stderr, /intruso/);
+});
+
+// ---- git branch --list (solo orquestador) ----
+permitido('orquestador: git branch --list', B('git branch --list'), ORQ);
+permitido('orquestador: git branch --list con patrón', B('git branch --list us-*'), ORQ);
+bloqueado('orquestador: git branch -D', B('git branch -D us-1-x'), ORQ);
+bloqueado('orquestador: git branch --list con flag extra', B('git branch --list --delete'), ORQ);
+bloqueado('implementador: git branch --list', B('git branch --list'));

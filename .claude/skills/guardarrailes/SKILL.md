@@ -14,7 +14,7 @@ frontmatter porque `.claude/settings.json` y `.claude/hooks/` no se pueden edita
 | Fichero | Qué es |
 |---|---|
 | `zonas.json` | **Datos.** Por rol: `escribe` (lista blanca), `casillas` (solo `[ ]`→`[x]`), `nunca` y `bash` (capacidades permitidas); opcionales: `ejecuta` (dónde puede ejecutar tests), `crea` (solo crear ficheros nuevos), `versiona` (qué puede pasar por `git add`/`git commit` sin poder escribirlo) y `web` (prefijos de URL para `WebFetch`). Fuente de verdad de las zonas. |
-| `proteger-rutas.js` | **Motor.** `node proteger-rutas.js <rol>`; lee el JSON del hook por stdin; `exit 0` permite, `exit 2` bloquea (motivo en stderr). También se usa como librería (`puerta.js`). |
+| `proteger-rutas.js` | **Motor.** `node proteger-rutas.js <rol>`; lee el JSON del hook por stdin (si trae `agent_type`, ese rol manda sobre `<rol>`); `exit 0` permite, `exit 2` bloquea (motivo en stderr). También se usa como librería (`puerta.js`). |
 | `puerta.js` | **Puerta 1** (hook del planificador). Deja pasar todo salvo `gh issue create`; para ese exige `docs/aprobaciones/<EPICA>-historias.md` no vacío, con `<EPICA>` sacada de la primera línea del cuerpo (`Parte de la épica <EPICA> · …`). |
 | `cobertura.js` | **No es un hook.** `node cobertura.js <EPICA>` (lo lanza el orquestador): comprueba `## Cobertura` de `historias.md` contra las reglas (`\| R<n> \|` o lista numerada de «Reglas») y los «Ejemplos» de la épica. Exit 0 completa, 1 huecos, 2 no comprobable. |
 | `*.test.js` | Pruebas con `node --test`. |
@@ -88,6 +88,11 @@ Siempre prohibido para el implementador: `openspec/` (salvo casillas), `docs/epi
 - **`git commit`**: solo `-m`; el primero debe ser `feat|fix|test(US-n): … [change: <change>]`; rama
   `us-n-*` (nunca `main`); debe existir `docs/aprobaciones/<EPICA>-spec-<change>.md` no vacío; el
   staging solo puede contener ficheros de la zona.
+- **Rol aplicado (`agent_type`)**: el hook del frontmatter de un agente principal (`claude --agent orquestador`)
+  también salta en las llamadas de sus subagentes. Por eso, si la entrada trae `agent_type`, se aplica la zona
+  de ese agente aunque el argumento sea otro; sin `agent_type`, vale el argumento. Un `agent_type` que no está
+  en `zonas.json` (o no es texto) se bloquea. Todos los mensajes de bloqueo terminan con `[rol aplicado: <rol>]`.
+- **Orquestador y ramas**: la capacidad `rama-orquestador` admite también `git branch --list [<patrón>]` (solo lectura).
 - **Cierra en caso de error**: entrada ilegible, rol o `zonas.json` inválidos o herramienta no cubierta.
 
 ## Límite conocido

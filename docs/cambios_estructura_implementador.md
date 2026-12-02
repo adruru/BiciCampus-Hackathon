@@ -126,3 +126,26 @@ Nota: los agentes se cargan al arrancar Claude Code. Después de crear o cambiar
 - [ ] Montar el scaffolding (`infra-base`) y crear `CLAUDE.md`.
 - [ ] `puerta.js` y `cobertura.js`, cuando se diseñen el planificador y el analista.
 - [ ] Commit y PR de la skill, el agente, la evidencia y este documento.
+
+## 9. El hook del orquestador también salta en los subagentes (`agent_type`)
+
+**Problema.** Con `claude --agent orquestador`, el hook `PreToolUse` del frontmatter del orquestador se ejecuta
+también en las llamadas de los subagentes. Con el argumento `orquestador` aplicaba su zona: bloqueaba al analista
+al escribir `docs/trabajo/E1/historias.md` (el orquestador tiene esa ruta en `nunca`).
+
+**Cambio en `proteger-rutas.js`.** La entrada del hook trae `agent_type` (en un subagente, el del subagente, aunque la
+sesión use `--agent`):
+
+| Entrada | Rol aplicado |
+|---|---|
+| `agent_type` presente y en `zonas.json` | ese rol, aunque el argumento sea otro |
+| sin `agent_type` | el argumento (como antes) |
+| `agent_type` ausente de `zonas.json`, vacío o no textual | bloqueo (`agente desconocido: <x> no está en zonas.json`) |
+
+Cada bloqueo termina con `[rol aplicado: <rol>]`, para ver de un vistazo qué zona se ha usado. El rol se decide después de leer la entrada, antes de validar la zona.
+
+**Orquestador.** `rama-orquestador` admite además `git branch --list [<patrón>]` (solo lectura) para ver las ramas. Otros flags (`-D`, `--delete`…) siguen bloqueados y el resto de roles no tiene esta capacidad.
+
+**Pruebas** (`proteger-rutas.test.js`, sección «agent_type»): argumento `orquestador` + `agent_type` `analista` escribe en `docs/trabajo/E1/historias.md`; + `implementador` escribe en `apps/` (y no en `docs/trabajo/`); `agent_type` desconocido, vacío, no textual o `constructor` bloquea; sin `agent_type` se comporta como antes; el mensaje nombra el rol aplicado; `git branch --list`.
+
+**Límite.** `agent_type` lo rellena Claude Code, no el agente; el guardarraíl se fía de ese campo.
