@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // guardarrailes · proteger-rutas.js <rol>
 //
+// Rol aplicado: el campo agent_type de la entrada (si lo trae) manda sobre <rol>; sin él, vale <rol>.
+//
 // Hook PreToolUse (se engancha en el frontmatter de cada agente). Lee por stdin el JSON del
 // hook y decide: exit 0 = permitido, exit 2 = bloqueado (el motivo sale por stderr).
 // Las zonas por rol viven en zonas.json; aquí solo está la lógica.
@@ -15,8 +17,12 @@ const { execFileSync } = require('node:child_process');
 
 const WIN = process.platform === 'win32';
 
+// Rol cuya zona se está aplicando (se rellena en main); sale en todos los mensajes de bloqueo.
+let rolAplicado = null;
+
 function bloquear(motivo) {
-  try { fs.writeSync(2, `[guardarrailes] BLOQUEADO: ${motivo}\n`); } catch { /* nada */ }
+  const rol = rolAplicado ? ` [rol aplicado: ${rolAplicado}]` : '';
+  try { fs.writeSync(2, `[guardarrailes] BLOQUEADO: ${motivo}${rol}\n`); } catch { /* nada */ }
   process.exit(2);
 }
 
@@ -397,6 +403,11 @@ const CAPACIDADES = {
 
   // Cambiar o crear ramas de historia, de requisitos y de evidencias; volver a main (sin crearla).
   'rama-orquestador'(t) {
+    // Ver las ramas (solo lectura): git branch --list [<patrón>]
+    if (t[0] === 'git' && t[1] === 'branch' && t[2] === '--list') {
+      if (!(t.length === 3 || (t.length === 4 && !t[3].startsWith('-')))) bloquear('git branch: solo "--list [<patrón>]"');
+      return true;
+    }
     if (!(t[0] === 'git' && (t[1] === 'switch' || t[1] === 'checkout'))) return false;
     if (t[1] === 'checkout') bloquear('usa git switch (checkout no está permitido)');
     const ok = (t.length === 3 && (t[2] === 'main' || ramaOrquestador(t[2])))
@@ -583,26 +594,35 @@ function validarBash(ti, root, zona) {
 // ---------- main ----------
 
 function main() {
-  const rol = process.argv[2];
-  if (!rol) bloquear('falta el rol (argumento 1)');
+  const rolArg = process.argv[2];
+  if (!rolArg) bloquear('falta el rol (argumento 1)');
 
   let zonas;
   try { zonas = JSON.parse(fs.readFileSync(path.join(__dirname, 'zonas.json'), 'utf8')); }
   catch { bloquear('zonas.json ausente o inválido'); }
+
+  let entrada;
+  try { entrada = JSON.parse(fs.readFileSync(0, 'utf8')); } catch { bloquear('entrada del hook ilegible'); }
+  if (!entrada || typeof entrada !== 'object' || !entrada.tool_input || typeof entrada.tool_input !== 'object') {
+    bloquear('entrada del hook sin tool_input');
+  }
+
+  // Los hooks del frontmatter del agente principal también saltan en las llamadas de sus subagentes.
+  // Si la entrada trae agent_type (agente que hace la llamada), manda sobre el argumento.
+  let rol = rolArg;
+  if (entrada.agent_type !== undefined && entrada.agent_type !== null) {
+    if (typeof entrada.agent_type !== 'string' || !entrada.agent_type) bloquear('agent_type no válido en la entrada del hook');
+    rol = entrada.agent_type;
+  }
+  rolAplicado = rol;
   const zona = Object.prototype.hasOwnProperty.call(zonas, rol) ? zonas[rol] : null;
-  if (!zona) bloquear(`rol desconocido: ${rol}`);
+  if (!zona) bloquear(`agente desconocido: ${rol} no está en zonas.json`);
   for (const k of ['escribe', 'casillas', 'nunca', 'bash']) {
     if (!Array.isArray(zona[k])) bloquear(`zonas.json: falta "${k}" en el rol ${rol}`);
   }
   // campos opcionales: si existen, tienen que ser listas
   for (const k of ['ejecuta', 'versiona', 'crea', 'web']) {
     if (zona[k] !== undefined && !Array.isArray(zona[k])) bloquear(`zonas.json: "${k}" no es una lista en el rol ${rol}`);
-  }
-
-  let entrada;
-  try { entrada = JSON.parse(fs.readFileSync(0, 'utf8')); } catch { bloquear('entrada del hook ilegible'); }
-  if (!entrada || typeof entrada !== 'object' || !entrada.tool_input || typeof entrada.tool_input !== 'object') {
-    bloquear('entrada del hook sin tool_input');
   }
 
   const root = fs.realpathSync.native(process.env.CLAUDE_PROJECT_DIR || entrada.cwd || process.cwd());
