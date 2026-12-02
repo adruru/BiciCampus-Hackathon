@@ -54,5 +54,18 @@
       ".git/**"
     ],
     "bash": ["lectura", "vitest", "npm-qa", "rama-us-cambio"]
+  },
+  "analista": {
+    "escribe": ["docs/trabajo/*/historias.md"],
+    "casillas": [],
+    "nunca": [
+      "openspec/**",
+      "docs/epicas/**",
+      "docs/aprobaciones/**",
+      ".claude/**",
+      ".github/**",
+      ".git/**"
+    ],
+    "bash": []
   }
 }

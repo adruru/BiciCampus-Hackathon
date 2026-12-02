@@ -40,10 +40,14 @@ salida es 1, que **no bloquea**. Con el `|| exit 2` el fallo cierra en vez de ab
 | implementador | `apps/**`, `packages/**` | `openspec/changes/*/tasks.md` | lectura, `npx vitest run`, `npm test\|ci\|run <script>`, ramas `us-n-*`, `git add` en zona, `git commit` |
 | planificador | nada (sin Write ni Edit) | — | `gh issue create\|edit\|list\|view`, `gh label create\|list`, con lista cerrada de flags |
 | revisor-qa | nada (sin Write ni Edit); ejecuta tests en `apps/**` y `packages/**` (campo `ejecuta`) | — | lectura (`git diff\|log\|show` entre ramas), `npx vitest run`, `npm test\|ci`, `npm audit` con flags cerradas, `git switch us-n-*\|main` |
+| documentador | `docs/evidencias/**` | — | solo lectura (`git log\|diff\|show\|status`, `ls`, `pwd`) |
+| analista | `docs/trabajo/*/historias.md` | — | ninguno (`bash: []`: cualquier comando se bloquea) |
 
 `--no-index` de `git diff` está bloqueado para todos los roles. Del planificador quedan fuera `--body-file`/`-F`, `--repo`/`-R`, `--assignee`, `--web`, `--template`,
 `gh issue close\|delete\|comment`, `gh api` y `gh pr`. `gh issue create` exige `--title` y `--body`.
 La puerta 1 (`docs/aprobaciones/<EPICA>-historias.md`) la comprueba `puerta.js`, enganchado aparte.
+
+El analista nunca escribe en `docs/epicas/`, `docs/aprobaciones/`, `openspec/`, `.claude/`, `.github/` ni `.git/`.
 
 Siempre prohibido para el implementador: `openspec/` (salvo casillas), `docs/epicas/`,
 `docs/aprobaciones/`, `.claude/`, `.github/`, `.git/`, `git push`, `gh`, `npm install <paquete>`.

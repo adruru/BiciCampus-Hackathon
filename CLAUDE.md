@@ -12,7 +12,7 @@ Repo de equipo del **NTT DATA x UPV Agentic Engineering Hackathon** (1–3 dic 2
 
 ## Estado actual
 
-Aún no hay código de la app (`apps/`, `package.json`). Agentes creados en `.claude/agents/`: `implementador`, `planificador`, `documentador` y `revisor-qa`. Skill creada: `guardarrailes` (hook `proteger-rutas.js` y zonas por rol). Faltan por crear: `orquestador`, `analista`, `especificador`, `redactar-gherkin` y los hooks `puerta.js` y `cobertura.js`. Hay que montar el monorepo antes de poder ejecutar `npm test` (hasta entonces el CI termina en verde con un aviso).
+Aún no hay código de la app (`apps/`, `package.json`). Agentes creados en `.claude/agents/`: `implementador`, `planificador`, `documentador`, `revisor-qa` y `analista`. Skill creada: `guardarrailes` (hook `proteger-rutas.js` y zonas por rol). Faltan por crear: `orquestador`, `especificador`, `redactar-gherkin` y los hooks `puerta.js` y `cobertura.js`. Hay que montar el monorepo antes de poder ejecutar `npm test` (hasta entonces el CI termina en verde con un aviso).
 
 ## Stack y comandos (previstos, ver `.claude/hints/stack-y-estandares.md`)
 
