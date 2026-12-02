@@ -20,3 +20,4 @@ avisando en el chat). Máximo una página: si crece, se resume.
 | Sin prueba de humo: la primera ejecución real es E0 (de contexto: el analista devuelve `FALLO` y no hay historias) | 2026-12-02 | Ensayo barato del arranque y del camino de `FALLO`; el resto se estrena con la primera épica con reglas | equipo (D8) |
 | Todo en sonnet (haiku en planificador y documentador); sin Opus en la revisión final | 2026-12-02 | Presupuesto | equipo (D10) |
 | `maxTurns: 80` en el orquestador y `/clear` entre historias | 2026-12-02 | Contexto acotado; se retoma desde los registros | equipo (D7) |
+| E1: orden alfabético en castellano; la ficha de estación muestra todos los vehículos presentes; filtros inválidos → `FILTRO_INVALIDO` (422); campo booleano `bateriaBaja` | 2026-12-02 | Dudas de E1 cerradas con `feedback-v1.md` (puerta 1) | Jose Alegre (propuesto por analista) |
