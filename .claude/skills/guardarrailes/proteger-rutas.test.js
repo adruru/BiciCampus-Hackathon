@@ -27,6 +27,7 @@ test.before(() => {
   escribir('docs/aprobaciones/E1-spec-e1-vacio.md', '');
   escribir('openspec/changes/e1-estaciones/tasks.md', '- [ ] 1.1 a\n- [x] 1.2 b\n');
   escribir('openspec/changes/e1-estaciones/proposal.md', 'x');
+  escribir('docs/epicas/E1.md', '---\nid: E1\n---\n');
   git('add', 'apps/api/src/a.ts');
 });
 test.after(() => {
@@ -275,7 +276,9 @@ for (const c of ['git diff main...us-1-x', 'git diff --name-only main...us-1-x',
   'ls apps', 'pwd', 'npx vitest run apps/api/src/a.test.ts', 'npx vitest run packages/shared',
   'npx vitest run -t "[US-1] CA1 lista"', 'npm test', 'npm test 2>&1 | tail -20', 'npm test -w apps/api', 'npm ci',
   'npm audit', 'npm audit --audit-level=high', 'npm audit --audit-level high --omit=dev',
-  'npm audit --omit=dev --json', 'git switch us-1-x', 'git switch main']) {
+  'npm audit --omit=dev --json', 'git switch us-1-x', 'git switch main',
+  'git log main..us-1-x --format="%h %s"', 'git show --name-only --format= abc1234',
+  'git show abc1234 -- openspec/changes/e1-estaciones/tasks.md']) {
   permitido(`revisor-qa: ${c}`, B(c), R);
 }
 for (const c of ['git add apps/api/src/a.ts', `git commit -m "${MSG}"`, 'git push', 'git push origin us-1-x',
@@ -360,6 +363,205 @@ bloqueado('analista: Edit en una épica', E('docs/epicas/E1.md', 'a', 'b'), A);
 bloqueado('analista: NotebookEdit fuera de zona', { tool_name: 'NotebookEdit', tool_input: { notebook_path: 'docs/n.ipynb' } }, A);
 for (const c of ['ls', 'git status', 'git log', 'npm test', "gh issue list", 'git push', 'cat docs/epicas/E1.md']) {
   bloqueado(`analista sin Bash: ${c}`, B(c), A);
+}
+
+// ---- analista: crear (no sobrescribir) docs/epicas/<EPICA>.md y WebFetch solo a la wiki ----
+permitido('analista crea una épica nueva', W('docs/epicas/CR1.md'), A);
+permitido('analista crea una épica nueva (ruta absoluta)', W(path.join(root, 'docs', 'epicas', 'CR2.md')), A);
+bloqueado('analista no sobrescribe una épica existente', W('docs/epicas/E1.md', 'otra'), A);
+bloqueado('analista no crea épicas con Edit', E('docs/epicas/CR3.md', '', 'x'), A);
+bloqueado('analista no crea épicas con MultiEdit', M('docs/epicas/CR3.md', [{ old_string: '', new_string: 'x' }]), A);
+for (const p of ['docs/epicas/sub/CR1.md', 'docs/epicas/CR1.txt', 'docs/epicas/../aprobaciones/CR1.md',
+  'docs/epicas', 'docs\\epicas\\..\\aprobaciones\\CR1.md']) {
+  bloqueado(`analista no crea ${p}`, W(p), A);
+}
+bloqueado('analista: mayúsculas distintas siguen viendo la épica existente', W('DOCS/EPICAS/e1.md', 'x'), A);
+test('bloquea: analista, enlace roto con nombre de épica (no se sigue)', (t) => {
+  try { fs.symlinkSync(path.join(fuera, 'no-existe.md'), path.join(root, 'docs', 'epicas', 'CR8.md')); }
+  catch { return t.skip('no se pudo crear el enlace (omitido en este entorno)'); }
+  assert.equal(run(W('docs/epicas/CR8.md'), A).status, 2);
+});
+const WF = (url) => ({ tool_name: 'WebFetch', tool_input: { url, prompt: 'Devuelve el fichero íntegro' } });
+const WIKI = 'https://salvador-manzanera-ntt.github.io/NTTDATAxUPV-Agentic-Hackathon/epicas/';
+permitido('analista: WebFetch de una épica de la wiki', WF(`${WIKI}CR1.md`), A);
+permitido('analista: WebFetch con parámetro contra la caché', WF(`${WIKI}index.json?v=2`), A);
+permitido('analista: WebFetch con la URL de las pistas (Hackthon)', WF('https://salvador-manzanera-ntt.github.io/NTTDATAxUPV-Agentic-Hackthon/epicas/CR1.md'), A);
+for (const u of ['http://salvador-manzanera-ntt.github.io/NTTDATAxUPV-Agentic-Hackathon/epicas/CR1.md',
+  'https://salvador-manzanera-ntt.github.io/NTTDATAxUPV-Agentic-Hackathon/otra/CR1.md',
+  'https://salvador-manzanera-ntt.github.io/NTTDATAxUPV-Agentic-Hackathon/epicas/../../x',
+  'https://salvador-manzanera-ntt.github.io.evil.com/NTTDATAxUPV-Agentic-Hackathon/epicas/CR1.md',
+  'https://user:pw@salvador-manzanera-ntt.github.io/NTTDATAxUPV-Agentic-Hackathon/epicas/CR1.md',
+  'https://salvador-manzanera-ntt.github.io:8443/NTTDATAxUPV-Agentic-Hackathon/epicas/CR1.md',
+  'https://example.com/', 'no es una url', '']) {
+  bloqueado(`analista: WebFetch a ${u || '(vacía)'}`, WF(u), A);
+}
+bloqueado('analista: WebFetch sin url', { tool_name: 'WebFetch', tool_input: {} }, A);
+bloqueado('implementador: WebFetch a la wiki', WF(`${WIKI}CR1.md`));
+bloqueado('analista sigue sin Bash tras el cambio', B('ls'), A);
+
+// ---- orquestador: escribe docs/trabajo y memoria; versiona lo demás; Bash cerrado ----
+const O = { rol: 'orquestador' };
+test('fixture del orquestador', () => {
+  escribir('docs/trabajo/E1/historias.md', '# Historias · E1\n');
+  escribir('docs/trabajo/E1/US-1/registro.md', '| Fase |\n');
+  escribir('docs/aprobaciones/E1-historias.md', 'Aprobado: Ana\n');
+  escribir('docs/evidencias/trazabilidad/US-1.md', 'x\n');
+  escribir('.claude/memory/decisiones.md', 'x\n');
+  escribir('openspec/specs/estaciones/spec.md', 'x\n');
+  escribir('openspec/changes/archive/2026-12-02-e1-estaciones/proposal.md', 'x\n');
+});
+for (const p of ['docs/trabajo/E1/registro.md', 'docs/trabajo/E1/US-1/registro.md', 'docs/trabajo/E1/US-1/qa-v1.md',
+  'docs/trabajo/E1/coste-US-1.md', '.claude/memory/decisiones.md', '.claude/memory/glosario.md']) {
+  permitido(`orquestador escribe ${p}`, W(p), O);
+}
+permitido('orquestador edita la memoria', E('.claude/memory/decisiones.md', 'x', 'y'), O);
+for (const p of ['docs/aprobaciones/E1-historias.md', 'docs/aprobaciones/E1-spec-e1-estaciones.md', 'docs/aprobaciones/x.md',
+  'docs/epicas/CR1.md', 'docs/epicas/E1.md', 'docs/evidencias/x.md', 'apps/api/src/x.ts', 'packages/shared/x.ts',
+  'openspec/changes/e1-estaciones/proposal.md', TASKS, 'openspec/specs/x/spec.md', 'docs/trabajo/E1/historias.md',
+  'docs/trabajo/E1/feedback-v1.md', 'docs/trabajo/CR1/feedback-v3.md', '.claude/agents/orquestador.md',
+  '.claude/skills/guardarrailes/zonas.json', '.claude/hooks/budget.js', '.claude/settings.json',
+  '.claude/settings.local.json', '.claude/hints/epicas.md', '.claude/commands/setup.md', '.claude/scratchpad/coste.json',
+  '.github/workflows/ci.yml', '.git/config', 'CLAUDE.md', 'README.md', 'package.json',
+  'docs/trabajo/E1/../../aprobaciones/x.md', 'Docs/Aprobaciones/x.md', 'docs\\trabajo\\..\\aprobaciones\\x.md']) {
+  bloqueado(`orquestador no escribe en ${p}`, W(p), O);
+}
+bloqueado('orquestador: Edit en una aprobación', E('docs/aprobaciones/E1-historias.md', 'Ana', 'Bot'), O);
+bloqueado('orquestador: WebFetch (lo hace el analista)', WF(`${WIKI}CR1.md`), O);
+for (const c of ['git status', 'git status --porcelain openspec/changes/e1-estaciones',
+  'git log -1 --format=%ct -- docs/aprobaciones/E1-spec-e1-estaciones.md', 'git diff --name-only', 'git branch --show-current',
+  'ls docs/trabajo', 'git switch main', 'git switch us-1-x', 'git switch -c us-2-reservar-bici', 'git switch -c e1-requisitos',
+  'git switch cr1-requisitos', 'git switch -c docs-evidencias', 'git switch -c docs-evidencias-final',
+  'openspec validate e1-estaciones --strict', 'openspec list --json', 'openspec show e1-estaciones --json',
+  'node .claude/skills/guardarrailes/cobertura.js E1', 'node .claude/skills/guardarrailes/cobertura.js CR1',
+  'node .claude/hooks/budget.js report', 'node .claude/hooks/budget.js report 2>&1 | tail -40',
+  'git add openspec/changes/e1-estaciones docs/aprobaciones/E1-spec-e1-estaciones.md', 'git add openspec',
+  'git add docs/trabajo/E1', 'git add docs/epicas/CR1.md', 'git add .claude/memory/decisiones.md', 'git add docs/evidencias',
+  'openspec archive e1-estaciones -y', 'openspec archive e1-estaciones --yes', 'openspec archive e1-estaciones',
+  'git push -u origin us-1-x', 'git push origin us-1-x', 'git push --set-upstream origin us-1-x',
+  "gh pr create --title '[US-1] Listar estaciones' --body 'Closes #12'",
+  "gh pr create -t '[US-1] x' -b 'Historia US-1\n\nCloses #12'",
+  'gh pr list --state open --json number,title', 'gh pr list --head us-1-x', 'gh pr view 3 --json state',
+  'gh pr list --state all --json number,title,headRefName,state', 'git log --all --format="%h %d %s" -30',
+  'git log main --grep "archive(US-1)" --oneline']) {
+  permitido(`orquestador: ${c.replace(/\n/g, '\\n')}`, B(c), O);
+}
+for (const c of ['git switch -c main', 'git switch master', 'git switch feature-x', 'git switch us-1', 'git switch -c e1requisitos',
+  'git switch -c docs', 'git checkout us-1-x', 'git checkout -b us-2-x', 'git switch --detach main', 'git switch us-1-x --force',
+  'git switch -C us-1-x', 'git switch',
+  'git add .', 'git add -A', 'git add -f docs/trabajo', 'git add apps/api/src/a.ts', 'git add .claude/agents/x.md', 'git add docs/x.md',
+  'git add docs', 'git add openspec/*', 'git add :/apps', 'git add README.md', 'git add .claude/settings.json', 'git add',
+  'openspec archive', 'openspec archive e1-estaciones --skip-specs', 'openspec archive e1-estaciones --no-validate',
+  'openspec archive e1-estaciones -y --skip-specs', 'openspec archive no-existe -y', 'openspec archive e1-vacio -y',
+  'openspec archive ../e1-estaciones', 'openspec archive e1-estaciones otro', 'openspec init', 'openspec update',
+  'git push', 'git push origin main', 'git push origin us-2-otra', 'git push --force origin us-1-x', 'git push -f origin us-1-x',
+  'git push origin HEAD:main', 'git push origin us-1-x:main', 'git push -u origin us-1-x --tags', 'git push otro us-1-x',
+  'gh pr merge 1', 'gh pr close 1', 'gh pr review 1 --approve', 'gh pr edit 1 --body x', 'gh pr checkout 1',
+  "gh pr create --title 'x' --body 'sin enlace'", "gh pr create --title 'x' --body 'Closes #1' --base dev",
+  "gh pr create --title 'x' --body 'Closes #1' --head otra", "gh pr create --title 'x'", "gh pr create --body 'Closes #1'",
+  "gh pr create --title 'x' --body 'Closes #1' --repo otro/repo", "gh pr create --title 'x' --body 'Closes #1' --web",
+  'gh pr view 3 --web', 'gh issue create --title x --body y', 'gh issue list', 'gh api repos/x/y',
+  'node .claude/skills/guardarrailes/cobertura.js e1', 'node .claude/skills/guardarrailes/cobertura.js E1 extra',
+  'node .claude/skills/guardarrailes/cobertura.js ../x', 'node .claude/skills/guardarrailes/cobertura.js',
+  'node .claude/skills/guardarrailes/puerta.js', 'node .claude/hooks/budget.js reset', 'node .claude/hooks/budget.js',
+  'node -e 1', 'node otro.js', 'git pull', 'git pull --ff-only', 'git pull --rebase', 'git merge us-1-x', 'git reset --hard',
+  'git rm -r openspec/changes/e1-estaciones', 'git mv a b', 'git stash', 'git commit -a -m "docs(US-1): x"',
+  'git commit --amend -m "docs(US-1): x"', 'git commit --no-verify -m "docs(US-1): x"', 'npm test', 'npx vitest run',
+  'rm -r docs/trabajo', 'curl http://localhost:3001', 'git log > docs/trabajo/x.md', 'git status; git push']) {
+  bloqueado(`orquestador: ${c}`, B(c), O);
+}
+test('permite: orquestador, git pull --ff-only estando en main', () => {
+  git('symbolic-ref', 'HEAD', 'refs/heads/main');
+  try {
+    assert.equal(run(B('git pull --ff-only'), O).status, 0);
+    assert.equal(run(B('git pull --ff-only origin main'), O).status, 0);
+    assert.equal(run(B('git push origin main'), O).status, 2);
+    assert.equal(run(B("gh pr create --title 'x' --body 'Closes #1'"), O).status, 2);
+    assert.equal(run(B('openspec archive e1-estaciones -y'), O).status, 2);
+  } finally { git('symbolic-ref', 'HEAD', 'refs/heads/us-1-x'); }
+});
+test('permite: orquestador, PR de requisitos sin "Closes"', () => {
+  git('symbolic-ref', 'HEAD', 'refs/heads/e1-requisitos');
+  try { assert.equal(run(B("gh pr create --title 'Requisitos E1' --body 'Historias aprobadas'"), O).status, 0); }
+  finally { git('symbolic-ref', 'HEAD', 'refs/heads/us-1-x'); }
+});
+
+// ---- orquestador: commits (estado de git real; cada caso deja el staging como estaba) ----
+const limpiarStaging = () => git('rm', '--cached', '-r', '-q', '--ignore-unmatch', '--', '.');
+function commitCon({ rama = 'us-1-x', staged = [], msg, rol = 'orquestador', flags = '' }) {
+  git('symbolic-ref', 'HEAD', `refs/heads/${rama}`);
+  limpiarStaging();
+  try {
+    if (staged.length) git('add', '--', ...staged);
+    return run(B(`git commit ${flags}-m "${msg}"`), { rol });
+  } finally {
+    limpiarStaging();
+    git('add', 'apps/api/src/a.ts');
+    git('symbolic-ref', 'HEAD', 'refs/heads/us-1-x');
+  }
+}
+const commitOk = (nombre, o) => test(`permite: ${nombre}`, () => { const r = commitCon(o); assert.equal(r.status, 0, r.stderr); });
+const commitNo = (nombre, o) => test(`bloquea: ${nombre}`, () => {
+  const r = commitCon(o);
+  assert.equal(r.status, 2, `debía bloquear; stderr=${r.stderr}`);
+});
+const CH = 'openspec/changes/e1-estaciones/proposal.md';
+const AP2 = 'docs/aprobaciones/E1-spec-e1-estaciones.md';
+const ARCH = 'openspec/changes/archive/2026-12-02-e1-estaciones/proposal.md';
+const VIVA = 'openspec/specs/estaciones/spec.md';
+const REG = 'docs/trabajo/E1/US-1/registro.md';
+
+commitOk('spec(US-n) con el change y su aprobación', { staged: [CH, AP2], msg: 'spec(US-1): e1-estaciones' });
+commitOk('spec(US-n) con trailer', { staged: [CH, TASKS, AP2], msg: 'spec(US-1): e1-estaciones" -m "Co-Authored-By: x' });
+commitNo('spec(US-n) sin la aprobación en el mismo commit (aprobación obsoleta, D21)', { staged: [CH], msg: 'spec(US-1): e1-estaciones' });
+commitNo('spec(US-n) solo con la aprobación', { staged: [AP2], msg: 'spec(US-1): e1-estaciones' });
+commitNo('spec(US-n) con un registro de más', { staged: [CH, AP2, REG], msg: 'spec(US-1): e1-estaciones' });
+commitNo('spec(US-n) con código en staging', { staged: [CH, AP2, 'apps/api/src/a.ts'], msg: 'spec(US-1): e1-estaciones' });
+commitNo('spec(US-n) en la rama de otra historia', { rama: 'us-2-otra', staged: [CH, AP2], msg: 'spec(US-1): e1-estaciones' });
+commitNo('spec(US-n) en main', { rama: 'main', staged: [CH, AP2], msg: 'spec(US-1): e1-estaciones' });
+commitNo('spec(US-n) de un change sin aprobación', { staged: [CH, AP2], msg: 'spec(US-1): e1-otro' });
+commitNo('spec(US-n) con aprobación vacía', { staged: [CH, 'docs/aprobaciones/E1-spec-e1-vacio.md'], msg: 'spec(US-1): e1-vacio' });
+commitNo('spec(US-n) con el nombre en mayúsculas', { staged: [CH, AP2], msg: 'spec(US-1): E1-Estaciones' });
+commitNo('spec con -a', { staged: [CH, AP2], msg: 'spec(US-1): e1-estaciones', flags: '-a ' });
+commitNo('spec con --amend', { staged: [CH, AP2], msg: 'spec(US-1): e1-estaciones', flags: '--amend ' });
+commitNo('commit sin nada en staging', { staged: [], msg: 'docs(US-1): registro' });
+commitOk('archive(US-n) con la spec viva y el archivo', { staged: [VIVA, ARCH], msg: 'archive(US-1): e1-estaciones' });
+commitNo('archive(US-n) de un change no archivado', { staged: [VIVA], msg: 'archive(US-1): e1-otro' });
+commitNo('archive(US-n) con un registro de más', { staged: [VIVA, ARCH, REG], msg: 'archive(US-1): e1-estaciones' });
+commitOk('docs(US-n): registro, evidencias y memoria', { staged: [REG, 'docs/evidencias/trazabilidad/US-1.md', '.claude/memory/decisiones.md'], msg: 'docs(US-1): registro, QA y evidencias' });
+commitNo('docs(US-n) con openspec', { staged: [REG, CH], msg: 'docs(US-1): registro' });
+commitNo('docs(US-n) en la rama de otra historia', { rama: 'us-2-otra', staged: [REG], msg: 'docs(US-1): registro' });
+commitNo('docs(US-n) en la rama de requisitos', { rama: 'e1-requisitos', staged: [REG], msg: 'docs(US-1): registro' });
+commitOk('docs(<EPICA>) en <epica>-requisitos', { rama: 'e1-requisitos', staged: ['docs/epicas/E1.md', 'docs/trabajo/E1/historias.md', 'docs/aprobaciones/E1-historias.md'], msg: 'docs(E1): historias aprobadas (puerta 1)' });
+commitNo('docs(<EPICA>) en la rama de otra épica', { rama: 'e1-requisitos', staged: ['docs/trabajo/E1/historias.md'], msg: 'docs(E2): historias' });
+commitNo('docs(<EPICA>) en una rama de historia', { staged: ['docs/trabajo/E1/historias.md'], msg: 'docs(E1): historias' });
+commitOk('docs(evidencias) en docs-evidencias', { rama: 'docs-evidencias', staged: ['docs/evidencias/trazabilidad/US-1.md'], msg: 'docs(evidencias): modo final' });
+commitNo('docs(evidencias) en una rama de historia', { staged: ['docs/evidencias/trazabilidad/US-1.md'], msg: 'docs(evidencias): x' });
+commitNo('orquestador con mensaje del implementador', { staged: [REG], msg: MSG });
+commitNo('orquestador con mensaje libre', { staged: [REG], msg: 'arreglos varios' });
+commitNo('implementador con mensaje del orquestador', { staged: ['apps/api/src/a.ts'], msg: 'spec(US-1): e1-estaciones', rol: 'implementador' });
+commitNo('implementador no versiona aprobaciones', { staged: ['apps/api/src/a.ts', AP2], msg: MSG, rol: 'implementador' });
+
+// ---- regresión: lo del orquestador no se filtra a los demás roles ----
+bloqueado('implementador sin ramas de requisitos', B('git switch -c e1-requisitos'));
+bloqueado('implementador sin git push a su rama', B('git push origin us-1-x'));
+bloqueado('implementador sin gh pr', B("gh pr create --title 'x' --body 'Closes #1'"));
+bloqueado('implementador sin cobertura.js', B('node .claude/skills/guardarrailes/cobertura.js E1'));
+bloqueado('especificador sin openspec archive', B('openspec archive e1-estaciones -y'), S);
+bloqueado('documentador sin budget.js', B('node .claude/hooks/budget.js report'), D);
+bloqueado('revisor-qa sin git add de openspec', B('git add openspec'), R);
+bloqueado('planificador sin gh pr', B('gh pr list'), P);
+for (const k of ['versiona', 'crea', 'web']) {
+  test(`bloquea: "${k}" mal formado en zonas.json`, () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'guardarrailes-opt-'));
+    try {
+      fs.copyFileSync(SCRIPT, path.join(d, 'proteger-rutas.js'));
+      const zonas = JSON.parse(fs.readFileSync(path.join(__dirname, 'zonas.json'), 'utf8'));
+      zonas.orquestador[k] = 'docs/**';
+      fs.writeFileSync(path.join(d, 'zonas.json'), JSON.stringify(zonas));
+      const r = run(W('docs/trabajo/E1/registro.md'), { rol: 'orquestador', script: path.join(d, 'proteger-rutas.js') });
+      assert.equal(r.status, 2);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+  });
 }
 
 // ---- cierre en caso de error ----

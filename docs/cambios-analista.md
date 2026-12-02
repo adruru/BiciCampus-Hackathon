@@ -3,6 +3,8 @@
 > Fecha: 2026-12-02
 > Recoge lo que se decidió al crear el subagente **analista** y en qué se aparta de `docs/estructura-agentes.md`.
 > Complementa a `docs/cambios_estructura_implementador.md`, `docs/cambios-planificador.md` y `docs/cambios-documentador.md` (mismo formato, misma skill `guardarrailes`).
+>
+> **Revisado el 2026-12-02 (D20, ver `docs/cambios-orquestador.md`):** la decisión 1 se revierte. El analista **vuelve a descargar** la épica con `WebFetch` (solo la carpeta `epicas/` de la wiki) y puede **crear** `docs/epicas/<EPICA>.md` si no existe, nunca editarla ni sobrescribirla (campos `crea` y `web` de `zonas.json`). La decisión 7 también: las reglas de Gherkin ya están en la skill `redactar-gherkin`. `cobertura.js` ya existe.
 
 ---
 

@@ -13,11 +13,11 @@ frontmatter porque `.claude/settings.json` y `.claude/hooks/` no se pueden edita
 
 | Fichero | Qué es |
 |---|---|
-| `zonas.json` | **Datos.** Por rol: `escribe` (lista blanca), `casillas` (solo `[ ]`→`[x]`), `nunca` y `bash` (capacidades permitidas). Fuente de verdad de las zonas. |
-| `proteger-rutas.js` | **Motor.** `node proteger-rutas.js <rol>`; lee el JSON del hook por stdin; `exit 0` permite, `exit 2` bloquea (motivo en stderr). |
-| `proteger-rutas.test.js` | Pruebas con `node --test`. |
-
-Pendientes (los crea quien diseñe los agentes que los usan): `puerta.js`, `cobertura.js`.
+| `zonas.json` | **Datos.** Por rol: `escribe` (lista blanca), `casillas` (solo `[ ]`→`[x]`), `nunca` y `bash` (capacidades permitidas); opcionales: `ejecuta` (dónde puede ejecutar tests), `crea` (solo crear ficheros nuevos), `versiona` (qué puede pasar por `git add`/`git commit` sin poder escribirlo) y `web` (prefijos de URL para `WebFetch`). Fuente de verdad de las zonas. |
+| `proteger-rutas.js` | **Motor.** `node proteger-rutas.js <rol>`; lee el JSON del hook por stdin; `exit 0` permite, `exit 2` bloquea (motivo en stderr). También se usa como librería (`puerta.js`). |
+| `puerta.js` | **Puerta 1** (hook del planificador). Deja pasar todo salvo `gh issue create`; para ese exige `docs/aprobaciones/<EPICA>-historias.md` no vacío, con `<EPICA>` sacada de la primera línea del cuerpo (`Parte de la épica <EPICA> · …`). |
+| `cobertura.js` | **No es un hook.** `node cobertura.js <EPICA>` (lo lanza el orquestador): comprueba `## Cobertura` de `historias.md` contra las reglas (`\| R<n> \|` o lista numerada de «Reglas») y los «Ejemplos» de la épica. Exit 0 completa, 1 huecos, 2 no comprobable. |
+| `*.test.js` | Pruebas con `node --test`. |
 
 ## Cómo engancharlo en un agente
 
@@ -42,7 +42,8 @@ salida es 1, que **no bloquea**. Con el `|| exit 2` el fallo cierra en vez de ab
 | especificador | `openspec/changes/**` (sin `archive/`) | — | `openspec validate <change> [--strict] [--json]`, `openspec list [--json\|--specs\|--changes]`, `openspec show <nombre> [--json\|--type change\|spec\|--deltas-only]` |
 | revisor-qa | nada (sin Write ni Edit); ejecuta tests en `apps/**` y `packages/**` (campo `ejecuta`) | — | lectura (`git diff\|log\|show` entre ramas), `npx vitest run`, `npm test\|ci`, `npm audit` con flags cerradas, `git switch us-n-*\|main` |
 | documentador | `docs/evidencias/**` | — | solo lectura (`git log\|diff\|show\|status`, `ls`, `pwd`) |
-| analista | `docs/trabajo/*/historias.md` | — | ninguno (`bash: []`: cualquier comando se bloquea) |
+| analista | `docs/trabajo/*/historias.md`; **solo crear** `docs/epicas/*.md` (Write de un fichero que no existe) | — | ninguno (`bash: []`). `WebFetch` solo a `…/NTTDATAxUPV-Agentic-Hack(a)thon/epicas/` por https |
+| orquestador | `docs/trabajo/**` (salvo `historias.md` y `feedback-vN.md` de la épica), `.claude/memory/**`. **Versiona** (sin escribir) `openspec/**`, `docs/aprobaciones/**`, `docs/epicas/**`, `docs/trabajo/**`, `docs/evidencias/**`, `.claude/memory/**` | — | lectura; `git switch [-c]` a `us-n-*`, `<epica>-requisitos`, `docs-evidencias*` y `main` (sin crearla); `git add` de rutas explícitas en `versiona`; `git commit` con formatos cerrados; `openspec validate\|list\|show` y `archive <change> [-y]`; `cobertura.js <EPICA>`; `budget.js report`; `git push [-u] origin <rama actual>`; `git pull --ff-only` en `main`; `gh pr create\|list\|view` |
 
 `--no-index` de `git diff` está bloqueado para todos los roles. Del planificador quedan fuera `--body-file`/`-F`, `--repo`/`-R`, `--assignee`, `--web`, `--template`,
 `gh issue close\|delete\|comment`, `gh api` y `gh pr`. `gh issue create` exige `--title` y `--body`.
@@ -54,14 +55,32 @@ Del especificador quedan fuera `openspec/specs/**`, `openspec/changes/archive/**
 nombre del change debe ser kebab-case en minúsculas, sin rutas. No hace commit: lo versiona el
 orquestador.
 
-El analista nunca escribe en `docs/epicas/`, `docs/aprobaciones/`, `openspec/`, `.claude/`, `.github/` ni `.git/`.
+El analista nunca edita ni sobrescribe `docs/epicas/` (solo crea una épica nueva con Write; `crea` gana a
+`nunca` como `casillas`, y el motor comprueba con `lstat` que el fichero no exista, también enlaces rotos) y
+nunca escribe en `docs/aprobaciones/`, `openspec/`, `.claude/`, `.github/` ni `.git/`.
+
+Del orquestador: `git commit` solo en ramas `us-n-*`, `<epica>-requisitos` o `docs-evidencias*`, con el
+staging dentro de `versiona` y uno de estos mensajes:
+
+| Mensaje | Rama | Staging |
+|---|---|---|
+| `spec(US-n): <change>` | `us-n-*` (mismo n) | Solo `openspec/changes/<change>/**` **y** `docs/aprobaciones/*-spec-<change>.md` (nueva o modificada: si la spec cambia, hay que re-aprobar) |
+| `archive(US-n): <change>` | `us-n-*` | Solo `openspec/specs/**`, el change y `openspec/changes/archive/*-<change>/**`; el change tiene que estar archivado |
+| `docs(US-n): …` · `docs(<EPICA>): …` · `docs(evidencias): …` | la de la historia · `<epica>-requisitos` · `docs-evidencias*` | Nada de `openspec/` |
+
+`spec` y `archive` exigen además la aprobación de la puerta 2 no vacía. `openspec archive` exige el change,
+la aprobación y la rama `us-n-*`; quedan fuera `--skip-specs` y `--no-validate`. `gh pr create` exige
+`--title` y `--body`, sin `--base`, `--head`, `--repo` ni `--web`, y en una rama de historia el cuerpo debe
+llevar `Closes #n`. Fuera: `gh pr merge|close|review|edit`, `git push` a `main` o a otra rama, `checkout`.
 
 Siempre prohibido para el implementador: `openspec/` (salvo casillas), `docs/epicas/`,
 `docs/aprobaciones/`, `.claude/`, `.github/`, `.git/`, `git push`, `gh`, `npm install <paquete>`.
 
 ## Comportamiento
 
-- **Denegar por defecto**: casilla > nunca > escribe > fuera (bloqueado).
+- **Denegar por defecto**: casilla > crea > nunca > escribe > fuera (bloqueado).
+- **WebFetch**: solo si el rol tiene `web` y la URL (https, sin credenciales ni puerto) empieza por uno de
+  sus prefijos; el resto de roles no tiene `web`, así que se bloquea.
 - **Rutas**: se normalizan (`..`, barras de Windows, mayúsculas) y se resuelven con `realpath` para
   pillar junctions y symlinks. UNC y rutas fuera del proyecto se bloquean.
 - **Bash**: sin `; & | < > \` $ \ ( )` ni saltos de línea fuera de comillas (dentro de comillas el salto de línea es literal); solo se admite un `2>&1` y un `| head|tail`
@@ -79,7 +98,7 @@ Siempre prohibido para el implementador: `openspec/` (salvo casillas), `docs/epi
 ## Probar
 
 ```bash
-node --test .claude/skills/guardarrailes/proteger-rutas.test.js
+node --test ".claude/skills/guardarrailes/*.test.js"
 ```
 
 ## Añadir un rol
