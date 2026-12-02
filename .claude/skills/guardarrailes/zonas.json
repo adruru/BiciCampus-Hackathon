@@ -40,5 +40,48 @@
       ".git/**"
     ],
     "bash": ["openspec"]
+  },
+  "documentador": {
+    "escribe": ["docs/evidencias/**"],
+    "casillas": [],
+    "nunca": [
+      "openspec/**",
+      "docs/epicas/**",
+      "docs/aprobaciones/**",
+      "docs/trabajo/**",
+      "apps/**",
+      "packages/**",
+      ".claude/**",
+      ".github/**",
+      ".git/**"
+    ],
+    "bash": ["lectura"]
+  },
+  "revisor-qa": {
+    "escribe": [],
+    "casillas": [],
+    "ejecuta": ["apps/**", "packages/**"],
+    "nunca": [
+      "openspec/**",
+      "docs/epicas/**",
+      "docs/aprobaciones/**",
+      ".claude/**",
+      ".github/**",
+      ".git/**"
+    ],
+    "bash": ["lectura", "vitest", "npm-qa", "rama-us-cambio"]
+  },
+  "analista": {
+    "escribe": ["docs/trabajo/*/historias.md"],
+    "casillas": [],
+    "nunca": [
+      "openspec/**",
+      "docs/epicas/**",
+      "docs/aprobaciones/**",
+      ".claude/**",
+      ".github/**",
+      ".git/**"
+    ],
+    "bash": []
   }
 }
