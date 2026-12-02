@@ -24,5 +24,21 @@
       ".git/**"
     ],
     "bash": ["gh-issue", "gh-label"]
+  },
+  "especificador": {
+    "escribe": ["openspec/changes/**"],
+    "casillas": [],
+    "nunca": [
+      "openspec/specs/**",
+      "openspec/changes/archive/**",
+      "docs/epicas/**",
+      "docs/aprobaciones/**",
+      "apps/**",
+      "packages/**",
+      ".claude/**",
+      ".github/**",
+      ".git/**"
+    ],
+    "bash": ["openspec"]
   }
 }

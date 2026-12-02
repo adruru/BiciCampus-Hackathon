@@ -38,8 +38,14 @@ salida es 1, que **no bloquea**. Con el `|| exit 2` el fallo cierra en vez de ab
 | Rol | Escribe | Solo casillas | Bash |
 |---|---|---|---|
 | implementador | `apps/**`, `packages/**` | `openspec/changes/*/tasks.md` | lectura, `npx vitest run`, `npm test\|ci\|run <script>`, ramas `us-n-*`, `git add` en zona, `git commit` |
-
 | planificador | nada (sin Write ni Edit) | — | `gh issue create\|edit\|list\|view`, `gh label create\|list`, con lista cerrada de flags |
+| especificador | `openspec/changes/**` (sin `archive/`) | — | `openspec validate <change> [--strict] [--json]`, `openspec list [--json\|--specs\|--changes]`, `openspec show <nombre> [--json\|--type change\|spec\|--deltas-only]` |
+
+Del especificador quedan fuera `openspec/specs/**`, `openspec/changes/archive/**`, `openspec/config.yaml`,
+`docs/epicas/**`, `docs/aprobaciones/**`, `apps/**`, `packages/**`, `.claude/**`, todo git y `gh`, y de
+`openspec`: `init`, `update`, `archive`, `view`, `config`, `--all` y cualquier flag fuera de la lista. El
+nombre del change debe ser kebab-case en minúsculas, sin rutas. No hace commit: lo versiona el
+orquestador.
 
 Del planificador quedan fuera `--body-file`/`-F`, `--repo`/`-R`, `--assignee`, `--web`, `--template`,
 `gh issue close\|delete\|comment`, `gh api` y `gh pr`. `gh issue create` exige `--title` y `--body`.

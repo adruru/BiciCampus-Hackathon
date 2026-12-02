@@ -169,7 +169,50 @@ function validarGh(t, grupo, tabla) {
   return true;
 }
 
+// openspec: solo consulta y validación (denegar por defecto). Quedan fuera init, update, archive,
+// view, config, --all y cualquier flag no listada. `validate` y `show` exigen un único nombre en
+// kebab-case (sin rutas, sin mayúsculas); `list` no admite posicionales.
+const OPENSPEC = {
+  validate: { bool: ['--strict', '--json', '--no-interactive'], val: {}, pos: true },
+  list: { bool: ['--json', '--specs', '--changes'], val: {}, pos: false },
+  show: { bool: ['--json', '--deltas-only'], val: { '--type': ['change', 'spec'] }, pos: true },
+};
+const NOMBRE_OPENSPEC = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+function validarOpenspec(t) {
+  if (t[0] !== 'openspec') return false;
+  const def = Object.prototype.hasOwnProperty.call(OPENSPEC, t[1]) ? OPENSPEC[t[1]] : null;
+  if (!def) bloquear(`openspec ${t[1] ?? ''}: no permitido (solo ${Object.keys(OPENSPEC).join(', ')})`);
+  const pos = [];
+  const args = t.slice(2);
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (!a.startsWith('-')) { pos.push(a); continue; }
+    const eq = a.startsWith('--') ? a.indexOf('=') : -1;
+    const nombre = eq === -1 ? a : a.slice(0, eq);
+    if (def.bool.includes(nombre)) {
+      if (eq !== -1) bloquear(`openspec ${t[1]}: ${nombre} no admite valor`);
+    } else if (Object.prototype.hasOwnProperty.call(def.val, nombre)) {
+      let valor;
+      if (eq !== -1) valor = a.slice(eq + 1);
+      else if (++i < args.length) valor = args[i];
+      else bloquear(`openspec ${t[1]}: falta el valor de ${nombre}`);
+      if (!def.val[nombre].includes(valor)) {
+        bloquear(`openspec ${t[1]}: valor no permitido para ${nombre}: ${valor}`);
+      }
+    } else {
+      bloquear(`openspec ${t[1]}: flag no permitida: ${a}`);
+    }
+  }
+  if (pos.length !== (def.pos ? 1 : 0)) bloquear(`openspec ${t[1]}: argumentos posicionales no válidos`);
+  if (def.pos && !NOMBRE_OPENSPEC.test(pos[0])) {
+    bloquear(`openspec ${t[1]}: el nombre debe ser kebab-case en minúsculas, sin rutas (${pos[0]})`);
+  }
+  return true;
+}
+
 const CAPACIDADES = {
+  openspec: validarOpenspec,
   'gh-issue': (t) => validarGh(t, 'issue', GH_ISSUE),
   'gh-label': (t) => validarGh(t, 'label', GH_LABEL),
 

@@ -188,6 +188,69 @@ bloqueado('planificador no escribe en apps', W('apps/api/src/x.ts'), P);
 bloqueado('implementador sigue sin gh', B("gh issue create --title 'x' --body 'y'"));
 permitido('implementador: comillas con salto de línea en un commit', B(`git commit -m "${MSG}" -m "linea1\nlinea2"`));
 
+// ---- especificador: openspec/changes + openspec validate|list|show ----
+const S = { rol: 'especificador' };
+for (const p of ['openspec/changes/e2-reservar-bici/proposal.md',
+  'openspec/changes/e2-reservar-bici/tasks.md',
+  'openspec/changes/e2-reservar-bici/design.md',
+  'openspec/changes/e2-reservar-bici/specs/reservas/spec.md',
+  'openspec/changes/e1-estaciones/proposal.md', TASKS]) {
+  permitido(`especificador escribe ${p}`, W(p), S);
+}
+permitido('especificador edita un change existente', E('openspec/changes/e1-estaciones/proposal.md', 'x', 'y'), S);
+permitido('especificador reescribe tasks.md completo', W(TASKS, '- [ ] 1.1 nueva\n'), S);
+permitido('especificador, ruta absoluta en su zona', W(path.join(root, 'openspec', 'changes', 'e2-x', 'proposal.md')), S);
+for (const p of ['openspec/specs/reservas/spec.md', 'openspec/specs/x.md',
+  'openspec/changes/archive/2026-12-02-e1-estaciones/proposal.md', 'openspec/changes/archive/x.md',
+  'openspec/config.yaml', 'openspec/x.md', 'docs/epicas/E1.md', 'docs/aprobaciones/E1-spec-e2-x.md',
+  'docs/trabajo/E1/historias.md', 'apps/api/src/x.ts', 'packages/shared/x.ts', '.claude/agents/x.md',
+  '.claude/settings.json', '.github/workflows/ci.yml', '.git/config', 'package.json']) {
+  bloqueado(`especificador no escribe en ${p}`, W(p), S);
+}
+bloqueado('especificador: Edit en la spec viva', E('openspec/specs/x/spec.md', 'a', 'b'), S);
+bloqueado('especificador: ..  hacia la spec viva', W('openspec/changes/../specs/x/spec.md'), S);
+bloqueado('especificador: .. profundo hacia la spec viva', W('openspec/changes/x/../../specs/x/spec.md'), S);
+bloqueado('especificador: .. hacia archive', W('openspec/changes/x/../archive/y.md'), S);
+bloqueado('especificador: barras de Windows hacia la spec viva', W('openspec\\changes\\..\\specs\\x.md'), S);
+bloqueado('especificador: mayúsculas en la spec viva', W('Openspec/Specs/x/spec.md'), S);
+bloqueado('especificador: mayúsculas en archive', W('OPENSPEC/CHANGES/ARCHIVE/x.md'), S);
+bloqueado('especificador: ruta fuera del proyecto', W(path.join(fuera, 'x.md')), S);
+bloqueado('especificador: NotebookEdit fuera de su zona', { tool_name: 'NotebookEdit', tool_input: { notebook_path: 'openspec/specs/n.ipynb' } }, S);
+test('bloquea: especificador, junction dentro de changes que sale a la spec viva', (t) => {
+  fs.mkdirSync(path.join(root, 'openspec', 'specs'), { recursive: true });
+  try { fs.symlinkSync(path.join(root, 'openspec', 'specs'), path.join(root, 'openspec', 'changes', 'salida'), 'junction'); }
+  catch { return t.skip('no se pudo crear el enlace (omitido en este entorno)'); }
+  assert.equal(run(W('openspec/changes/salida/x.md'), S).status, 2);
+});
+for (const c of ['openspec validate e1-estaciones', 'openspec validate e1-estaciones --strict',
+  'openspec validate e1-estaciones --strict --json', 'openspec validate --strict e1-estaciones',
+  'openspec validate e1-estaciones --no-interactive', 'openspec validate e1-estaciones --strict 2>&1',
+  'openspec validate e1-estaciones --strict 2>&1 | tail -20', 'openspec list', 'openspec list --json',
+  'openspec list --specs --json', 'openspec list --changes', 'openspec show reservas',
+  'openspec show reservas --type spec', 'openspec show e1-estaciones --type=change --json',
+  'openspec show e1-estaciones --json --deltas-only']) {
+  permitido(c, B(c), S);
+}
+for (const c of ['openspec', 'openspec archive e1-estaciones', 'openspec init', 'openspec update',
+  'openspec view', 'openspec config set x y', 'openspec change e1', 'openspec spec x',
+  'openspec validate', 'openspec validate --all', 'openspec validate --specs', 'openspec validate --changes',
+  'openspec validate --strict', 'openspec validate e1-estaciones otro', 'openspec validate ../x',
+  'openspec validate openspec/changes/x', 'openspec validate E1-Estaciones', 'openspec validate e1_estaciones',
+  'openspec validate -', 'openspec validate e1-estaciones --fix', 'openspec validate e1-estaciones --strict=true',
+  'openspec validate e1-estaciones --output x', 'openspec list x', 'openspec list --foo',
+  'openspec list --json=1', 'openspec show', 'openspec show x --type', 'openspec show x --type otro',
+  'openspec show x --type=otro', 'openspec show x y', 'openspec show x --no-interactive',
+  'openspec validate x; rm y', 'openspec validate x && ls', 'openspec validate x || ls',
+  'openspec validate x | sh', 'openspec validate x > out.txt', 'openspec validate $(id)',
+  'openspec validate `id`', 'openspec validate x\nrm y', "openspec validate 'x y'",
+  'npx openspec validate x', 'git status', 'git add openspec/changes/e1-estaciones',
+  'git commit -m "spec(US-1): e1-estaciones"', 'git log', 'gh issue list', 'npm test', 'ls',
+  'cat openspec/changes/x/proposal.md', 'rm -r openspec/changes/x', 'curl http://localhost']) {
+  bloqueado(c.replace(/\n/g, '\\n'), B(c), S);
+}
+bloqueado('implementador sigue sin openspec', B('openspec validate e1-estaciones'));
+bloqueado('planificador sigue sin openspec', B('openspec validate e1-estaciones'), P);
+
 // ---- cierre en caso de error ----
 bloqueado('stdin vacío', '');
 bloqueado('JSON roto', 'esto no es json');
