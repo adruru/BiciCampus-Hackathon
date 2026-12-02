@@ -1,0 +1,15 @@
+{
+  "implementador": {
+    "escribe": ["apps/**", "packages/**"],
+    "casillas": ["openspec/changes/*/tasks.md"],
+    "nunca": [
+      "openspec/**",
+      "docs/epicas/**",
+      "docs/aprobaciones/**",
+      ".claude/**",
+      ".github/**",
+      ".git/**"
+    ],
+    "bash": ["lectura", "vitest", "npm-scripts", "rama-us", "git-add", "git-commit"]
+  }
+}
