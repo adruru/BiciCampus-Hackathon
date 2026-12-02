@@ -39,6 +39,12 @@ salida es 1, que **no bloquea**. Con el `|| exit 2` el fallo cierra en vez de ab
 |---|---|---|---|
 | implementador | `apps/**`, `packages/**` | `openspec/changes/*/tasks.md` | lectura, `npx vitest run`, `npm test\|ci\|run <script>`, ramas `us-n-*`, `git add` en zona, `git commit` |
 
+| planificador | nada (sin Write ni Edit) | — | `gh issue create\|edit\|list\|view`, `gh label create\|list`, con lista cerrada de flags |
+
+Del planificador quedan fuera `--body-file`/`-F`, `--repo`/`-R`, `--assignee`, `--web`, `--template`,
+`gh issue close\|delete\|comment`, `gh api` y `gh pr`. `gh issue create` exige `--title` y `--body`.
+La puerta 1 (`docs/aprobaciones/<EPICA>-historias.md`) la comprueba `puerta.js`, enganchado aparte.
+
 Siempre prohibido para el implementador: `openspec/` (salvo casillas), `docs/epicas/`,
 `docs/aprobaciones/`, `.claude/`, `.github/`, `.git/`, `git push`, `gh`, `npm install <paquete>`.
 
@@ -47,7 +53,7 @@ Siempre prohibido para el implementador: `openspec/` (salvo casillas), `docs/epi
 - **Denegar por defecto**: casilla > nunca > escribe > fuera (bloqueado).
 - **Rutas**: se normalizan (`..`, barras de Windows, mayúsculas) y se resuelven con `realpath` para
   pillar junctions y symlinks. UNC y rutas fuera del proyecto se bloquean.
-- **Bash**: sin `; & | < > \` $ \ ( )` fuera de comillas; solo se admite un `2>&1` y un `| head|tail`
+- **Bash**: sin `; & | < > \` $ \ ( )` ni saltos de línea fuera de comillas (dentro de comillas el salto de línea es literal); solo se admite un `2>&1` y un `| head|tail`
   finales. Cada comando debe encajar en una capacidad del rol.
 - **`git commit`**: solo `-m`; el primero debe ser `feat|fix|test(US-n): … [change: <change>]`; rama
   `us-n-*` (nunca `main`); debe existir `docs/aprobaciones/<EPICA>-spec-<change>.md` no vacío; el
