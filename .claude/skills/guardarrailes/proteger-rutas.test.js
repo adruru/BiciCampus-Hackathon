@@ -138,6 +138,56 @@ test('bloquea: commit con un fichero fuera de zona en staging', () => {
   finally { git('rm', '--cached', '-q', '--', 'docs/aprobaciones/E1-spec-e1-vacio.md'); }
 });
 
+// ---- planificador: gh issue / gh label ----
+const P = { rol: 'planificador' };
+const CUERPO = "'Parte de la épica E1 · fichero: docs/epicas/E1.md\n\n```gherkin\nEscenario: CA1 lista\n```\n\nImporte: $5 y \\n'";
+for (const c of [
+  "gh issue create --title '[US-1] Listar estaciones' --body 'Parte de la épica E1' --label historia --label prioridad:alta",
+  `gh issue create --title '[US-1] Listar estaciones' --body ${CUERPO} -l historia,estimacion:S`,
+  "gh issue create --title='[US-2] x' --body='y'",
+  'gh issue list --label historia --state all --limit 200 --json number,title',
+  'gh issue list --search "[US-1] in:title" --json number,title',
+  'gh issue view 12 --json body',
+  "gh issue edit 12 --body 'Depende de #11'",
+  'gh issue edit 12 --add-label estado:listo',
+  'gh label list --limit 100',
+  'gh label create prioridad:alta',
+  'gh label create estimacion:S --color 0e8a16 --description "Estimación pequeña"',
+  'gh issue list --json number,title 2>&1 | head -20',
+]) {
+  permitido(c.replace(/\n/g, '\\n').slice(0, 90), B(c), P);
+}
+for (const c of [
+  "gh issue create --title 'x' --body-file .env",
+  "gh issue create --title 'x' --body 'y' -F .env",
+  "gh issue create --title 'x' --body 'y' --repo otro/repo",
+  "gh issue create --title 'x' --body 'y' -R otro/repo",
+  "gh issue create --title 'x' --body 'y' --assignee yo",
+  "gh issue create --title 'x' --body 'y' --web",
+  "gh issue create --title 'x' --body 'y' --template t",
+  "gh issue create --title 'x'",
+  "gh issue create --body 'y'",
+  "gh issue create --title 'x' --body",
+  "gh issue create x --title 'x' --body 'y'",
+  'gh issue close 3', 'gh issue delete 3', 'gh issue comment 3 --body x', 'gh issue',
+  'gh issue edit --body x', 'gh issue edit abc --body x', 'gh issue view 3 --web',
+  'gh issue list --jq .',
+  'gh label delete x', 'gh label edit x', 'gh label create',
+  'gh pr create', 'gh api repos/x/y', 'gh auth token', 'gh repo delete x', 'gh secret list',
+  'gh issue list; rm x', 'gh issue list && ls', 'gh issue list | sh', 'gh issue list > x',
+  "gh issue create --title 'x' --body \"$HOME\"", "gh issue create --title 'x' --body \"`id`\"",
+  "gh issue create --title 'x' --body \"$(id)\"", 'gh issue create --title x --body \\"y',
+  "gh issue create --title 'x' --body 'y'\nrm x", "gh issue create --title 'x' --body 'sin cerrar",
+  'GH_REPO=otro/repo gh issue list', 'git status', 'ls', 'npm test', 'curl http://localhost',
+]) {
+  bloqueado(c.replace(/\n/g, '\\n').slice(0, 90), B(c), P);
+}
+bloqueado('planificador no escribe ficheros', W('docs/trabajo/E1/x.md'), P);
+bloqueado('planificador no escribe en aprobaciones', W('docs/aprobaciones/E1-historias.md'), P);
+bloqueado('planificador no escribe en apps', W('apps/api/src/x.ts'), P);
+bloqueado('implementador sigue sin gh', B("gh issue create --title 'x' --body 'y'"));
+permitido('implementador: comillas con salto de línea en un commit', B(`git commit -m "${MSG}" -m "linea1\nlinea2"`));
+
 // ---- cierre en caso de error ----
 bloqueado('stdin vacío', '');
 bloqueado('JSON roto', 'esto no es json');

@@ -11,5 +11,18 @@
       ".git/**"
     ],
     "bash": ["lectura", "vitest", "npm-scripts", "rama-us", "git-add", "git-commit"]
+  },
+  "planificador": {
+    "escribe": [],
+    "casillas": [],
+    "nunca": [
+      "openspec/**",
+      "docs/epicas/**",
+      "docs/aprobaciones/**",
+      ".claude/**",
+      ".github/**",
+      ".git/**"
+    ],
+    "bash": ["gh-issue", "gh-label"]
   }
 }

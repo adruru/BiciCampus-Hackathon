@@ -115,6 +115,8 @@ function tokenizar(s) {
       continue;
     }
     if (ch === "'" || ch === '"') { q = ch; hay = true; continue; }
+    // un salto de línea fuera de comillas separa comandos en bash; dentro de comillas es literal
+    if (ch === '\n' || ch === '\r') bloquear('los comandos de varias líneas no están permitidos');
     if (/\s/.test(ch)) { if (hay) { out.push(cur); cur = ''; hay = false; } continue; }
     if (';&|<>`$\\()'.includes(ch)) bloquear(`metacaracter de shell no permitido: ${ch}`);
     cur += ch;
@@ -129,7 +131,48 @@ const SCRIPTS_NPM = ['test', 'build', 'seed', 'lint', 'typecheck'];
 const RAMA = /^us-\d+-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MENSAJE = /^(feat|fix|test)\(US-\d+\): .+ \[change: ([a-z0-9-]+)\]$/;
 
+// gh: lista cerrada de subcomandos y de flags (denegar por defecto). Quedan fuera a propósito
+// --body-file/-F (leerían cualquier fichero), --repo/-R (otro repositorio), --assignee, --web,
+// --editor, --template, --project, --milestone y --jq.
+const GH_ISSUE = {
+  create: { flags: ['--title', '-t', '--body', '-b', '--label', '-l'], pos: null, requeridas: [['--title', '-t'], ['--body', '-b']] },
+  edit: { flags: ['--title', '-t', '--body', '-b', '--add-label', '--remove-label'], pos: 'numero' },
+  list: { flags: ['--search', '-S', '--state', '-s', '--label', '-l', '--limit', '-L', '--json'], pos: null },
+  view: { flags: ['--json'], pos: 'numero' },
+};
+const GH_LABEL = {
+  list: { flags: ['--search', '-S', '--limit', '-L', '--json'], pos: null },
+  create: { flags: ['--color', '-c', '--description', '-d'], pos: 'texto' },
+};
+
+function validarGh(t, grupo, tabla) {
+  if (!(t[0] === 'gh' && t[1] === grupo)) return false;
+  const def = Object.prototype.hasOwnProperty.call(tabla, t[2]) ? tabla[t[2]] : null;
+  if (!def) bloquear(`gh ${grupo} ${t[2] ?? ''}: no permitido (solo ${Object.keys(tabla).join(', ')})`);
+  const flags = new Set();
+  const pos = [];
+  const args = t.slice(3);
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (!a.startsWith('-')) { pos.push(a); continue; }
+    const eq = a.startsWith('--') ? a.indexOf('=') : -1;
+    const nombre = eq === -1 ? a : a.slice(0, eq);
+    if (!def.flags.includes(nombre)) bloquear(`gh ${grupo} ${t[2]}: flag no permitida: ${nombre}`);
+    if (eq === -1 && ++i >= args.length) bloquear(`gh ${grupo} ${t[2]}: falta el valor de ${nombre}`);
+    flags.add(nombre);
+  }
+  if (pos.length !== (def.pos ? 1 : 0)) bloquear(`gh ${grupo} ${t[2]}: argumentos posicionales no válidos`);
+  if (def.pos === 'numero' && !/^\d+$/.test(pos[0])) bloquear(`gh ${grupo} ${t[2]}: el número debe ser un entero`);
+  for (const alternativas of def.requeridas ?? []) {
+    if (!alternativas.some((f) => flags.has(f))) bloquear(`gh ${grupo} ${t[2]}: falta ${alternativas[0]}`);
+  }
+  return true;
+}
+
 const CAPACIDADES = {
+  'gh-issue': (t) => validarGh(t, 'issue', GH_ISSUE),
+  'gh-label': (t) => validarGh(t, 'label', GH_LABEL),
+
   lectura(t, { root }) {
     if (t[0] === 'pwd' && t.length === 1) return true;
     if (t[0] === 'ls') {
@@ -237,7 +280,6 @@ const CAPACIDADES = {
 function validarBash(ti, root, zona) {
   let c = ti.command;
   if (typeof c !== 'string' || !c.trim()) bloquear('comando vacío');
-  if (/[\r\n]/.test(c)) bloquear('los comandos de varias líneas no están permitidos');
   c = c.trim();
   // se admite como mucho "2>&1" y un único "| head|tail [-n N]" al final
   const tuberia = c.match(/\s*\|\s*(?:head|tail)(?:\s+(?:-n\s*\d+|-\d+))?\s*$/);
