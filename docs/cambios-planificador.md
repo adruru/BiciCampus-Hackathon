@@ -37,6 +37,17 @@
 
 ---
 
+## 2b. Cambio posterior: verificación por número (2026-12-02)
+
+| Fichero | Cambio |
+|---|---|
+| `.claude/agents/planificador.md` | Nuevo paso 8: tras crear, verifica cada issue del `MAPA` con `gh issue view <n> --json number,title,labels` (existe, título `[US-n]` correcto, etiquetas `historia`, `prioridad:*`, `estimacion:*`). Prohibido verificar con `gh issue list --label`. Paso 9: si falta algo, `gh issue edit <n> --add-label`, nunca recrear; si no se puede, `FALLO` con el issue y lo que falta |
+| `.claude/skills/guardarrailes/proteger-rutas.test.js` | Dos casos permitidos nuevos (`gh issue view 12 --json number,title,labels`, `gh issue edit 12 --add-label …` repetido). El hook ya lo permitía: no se ha tocado `zonas.json` ni `proteger-rutas.js` |
+
+**Motivo:** en el ciclo de E1 el planificador creó bien los 5 issues, pero `gh issue list --label historia` devolvió una lista vacía. Ese comando usa el buscador de GitHub, que tarda unos minutos en indexar los issues nuevos, y da falsos vacíos justo después de crearlos. Consultar por número no pasa por el índice.
+
+---
+
 ## 3. Guardarraíl de Bash del planificador
 
 Se amplió el motor común en vez de crear un script aparte (un `comandos-permitidos.js` propio se descartó: su análisis de comillas tenía un bypass con `\"` y dejaba pasar `--body-file`, `--repo` y `$VAR`).

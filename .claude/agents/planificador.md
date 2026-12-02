@@ -66,8 +66,20 @@ Lee, en este orden:
    - Título y cuerpo siempre entre **comillas simples** (el hook rechaza `$`, `` ` `` y `\` en comillas
      dobles). Si el texto lleva una `'`, sustitúyela por `’`. Los saltos de línea dentro de las comillas
      están permitidos.
-8. Con `gh issue edit <n> --body '…'` solo corriges el cuerpo de un issue `[US-n]` que acabas de crear.
-9. Devuelve el RESULTADO.
+8. **Verifica cada issue por su número**, con los números del `MAPA` (los que acabas de crear y los
+   reutilizados): `gh issue view <n> --json number,title,labels`. Comprueba que:
+   - existe y su `number` es el del `MAPA`;
+   - el título empieza por `[US-n]` con la `n` que corresponde a ese número;
+   - tiene las etiquetas `historia`, una `prioridad:*` y una `estimacion:*`.
+
+   **No verifiques con `gh issue list --label`** (ni con ninguna búsqueda): el buscador de GitHub tarda
+   unos minutos en indexar los issues nuevos y devuelve falsos vacíos justo después de crearlos.
+9. **Corrige, no recrees.** Si a un issue le falta una etiqueta, añádela con
+   `gh issue edit <n> --add-label <etiqueta>`. Con `gh issue edit <n> --body '…'` solo corriges el
+   cuerpo de un issue `[US-n]` que acabas de crear. **Nunca vuelvas a crear un issue** por un fallo de
+   verificación. Si no puedes corregirlo (no existe, el título no es `[US-n]` o falta algo que
+   `--add-label` no arregla), `FALLO` indicando qué issue y qué falta.
+10. Devuelve el RESULTADO.
 
 ## Reglas
 
@@ -93,6 +105,7 @@ Lee, en este orden:
 | Prioridad ausente o con un valor no válido | `FALLO` | valor encontrado |
 | Historia sin CA, dependencia a una US que no existe, o ciclo de dependencias | `FALLO` | qué historia y por qué |
 | Un comando `gh` falla tras **2 reintentos** | `FALLO` | qué `US-n` tienen issue y cuáles no |
+| Un issue falla la verificación (paso 8) y no se puede corregir con `--add-label` | `FALLO` | `#n`: qué falta (no existe, título, etiqueta) |
 
 Con `FALLO` no sigas. Lo ya publicado no se borra: listalo en `MAPA` para que el orquestador lo sepa.
 Si algo es ambiguo, no adivines: `FALLO` con el motivo.
