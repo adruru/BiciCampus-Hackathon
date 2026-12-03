@@ -34,7 +34,7 @@ Los issues siguen abiertos (`docs/evidencias/trazabilidad.md`, sección CR1).
 
 - Requisitos: una vuelta del analista. No hubo vuelta de corrección.
 - Cobertura: el script no reconoce las reglas `C<n>` y dio NO COMPROBABLE. La comprobación fue manual (nota del orquestador en el registro). Hueco conocido en `docs/evidencias/sistema-agentes.md`, fallo 6.
-- Dudas: las 8 dudas están en la tabla `Dudas` de `docs/trabajo/CR1/historias.md`. El registro no recoge la respuesta a ninguna. PENDIENTE: el equipo indica cómo se cerraron las 8 dudas antes de la puerta 1 (no consta en el repo).
+- Dudas: las 8 dudas están en la tabla `Dudas` de `docs/trabajo/CR1/historias.md`. Se dejaron abiertas a propósito, como consta en `docs/aprobaciones/CR1-historias.md`: CR1 solo se llevó a requisitos y se resolverán en la puerta 2 si se implementa.
 - Specs y tests: ningún change de OpenSpec para CR1 en `openspec/changes/` (el análisis de impacto de abajo describe los changes necesarios, no existentes).
 - Coste: PENDIENTE: no hay coste por CR en el repo. Los `coste-US-n.md` existen solo para E1 y son totales de la máquina, no de CR1.
 

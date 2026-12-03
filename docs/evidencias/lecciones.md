@@ -16,4 +16,5 @@ Basado en `docs/evolucion-sistema.md` y `.claude/memory/lecciones.md`. Los fallo
 - **Probar el sistema en condiciones reales pronto.** Los tres primeros fallos solo aparecieron con la primera épica real; decidimos no hacer prueba de humo (D8) y el coste fue una vuelta extra de requisitos. Una ejecución mínima de extremo a extremo habría destapado el fallo 1.
 - **Los controles que sirvieron fueron los técnicos**, no las promesas: la puerta 1 se comprobó con un fichero que solo escribe una persona, y el hook bloqueó lo que las instrucciones ya prohibían.
 - **La puerta 3 no tiene bloqueo técnico** (es un «sí» en el chat anotado en el registro). Es un riesgo asumido; con más tiempo le daríamos un fichero verificable.
-- **Pendiente:** lecciones de las historias siguientes, CR1 y CR2, y la reflexión de coste. No hay datos en el repo todavía.
+- **Trabajo en paralelo:** US-2 y US-3 tocaban la misma spec de estaciones; la segunda en fusionarse tuvo conflicto, que se resolvió sumando requisitos y volviendo a pasar los tests. Con más tiempo, encadenaríamos historias que comparten spec en lugar de lanzarlas a la vez.
+- **El código no debe ir por delante de la spec:** US-3 devuelve `ESTACION_NO_ENCONTRADA` en el 404 sin que la spec lo diga; el revisor lo dejó pasar como recomendación. Lo haríamos regla dura del revisor.
