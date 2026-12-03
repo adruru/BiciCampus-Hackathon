@@ -77,3 +77,46 @@ describe('US-1 estaciones', () => {
     ]);
   });
 });
+
+interface Ficha {
+  bicisDisponibles: number;
+  patinetesDisponibles: number;
+  docksLibres: number;
+  vehiculos: { id: string; tipo: string; estado: string }[];
+}
+
+describe('US-3 ficha de estación', () => {
+  const ficha = (id: string, db = openSeededMemoryDb()) =>
+    request(createApp(db)).get(`/api/estaciones/${id}`);
+
+  it('[US-3] CA1 ficha de ST-08 con una bici averiada', async () => {
+    const res = await ficha('ST-08');
+    expect(res.status).toBe(200);
+    const b = res.body as Ficha;
+    expect(b.bicisDisponibles).toBe(4);
+    expect(b.patinetesDisponibles).toBe(2);
+    expect(b.docksLibres).toBe(9);
+  });
+
+  it('[US-3] CA2 los vehículos de la ficha salen ordenados por id', async () => {
+    const res = await ficha('ST-07');
+    expect(res.status).toBe(200);
+    expect((res.body as Ficha).vehiculos.map((v) => v.id)).toEqual([
+      'B-051', 'B-052', 'B-053', 'B-054', 'B-055', 'P-018',
+    ]);
+  });
+
+  it('[US-3] CA3 la ficha de una estación inactiva no existe', async () => {
+    const res = await ficha('ST-09');
+    expect(res.status).toBe(404);
+    expect(res.body.vehiculos).toBeUndefined();
+  });
+
+  it('[US-3] CA4 la ficha incluye todos los vehículos presentes con su estado', async () => {
+    const res = await ficha('ST-08');
+    const v = (res.body as Ficha).vehiculos;
+    expect(v.map((x) => x.id)).toEqual(['B-056', 'B-057', 'B-058', 'B-059', 'B-060', 'P-019', 'P-020']);
+    expect(v.find((x) => x.id === 'B-060')!.estado).toBe('AVERIADO');
+    expect(v.filter((x) => x.id !== 'B-060').every((x) => x.estado === 'DISPONIBLE')).toBe(true);
+  });
+});
