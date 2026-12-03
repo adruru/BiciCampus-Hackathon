@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | Planificación | planificador | OK · US-5 → #9 | 1 | docs/trabajo/E1/registro.md |
 | Spec | especificador | OK · change e1-bateria-baja, validate --strict OK | 1 | openspec/changes/e1-bateria-baja/ |
+| Implementación | implementador | OK · 3 tests, suite 27 en verde, commit 975aa66 | 1 | apps/api/test/vehiculos.test.ts |
 
 ## Bloques
 
@@ -17,3 +18,11 @@ COMMIT: ninguno
 NOTAS: change sin commitear: lo versiona el orquestador. Un requisito ADDED en la capacidad vehiculos cubre CA1-CA3 (dependencia US-4 ya archivada). La validación estricta pasa; no hacía falta design.md. No pude comprobar con Bash si había un change previo con ese nombre (el hook bloquea `ls`), pero Glob no mostró ninguno en changes/ ni en archive/.
 
 Validación (orquestador): `openspec validate e1-bateria-baja --strict` → Change 'e1-bateria-baja' is valid
+
+### Implementación · vuelta 1 · 2026-12-03
+RESULTADO: OK
+AGENTE: implementador
+FICHEROS: apps/api/src/domain/vehiculos.ts, apps/api/src/vehiculos.ts, apps/api/test/vehiculos.test.ts, openspec/changes/e1-bateria-baja/tasks.md
+TESTS: apps/api/test/vehiculos.test.ts › [US-5] CA1, [US-5] CA2, [US-5] CA3
+COMMIT: 975aa66
+NOTAS: Suite completa en verde (27 tests). reservable y bateriaBaja se añaden a todos los vehículos; las bicis salen con reservable=true y bateriaBaja=false.
