@@ -1,6 +1,7 @@
 import express from 'express';
 import { openSeededMemoryDb, type Db } from './db.js';
 import { estacionesRouter } from './estaciones.js';
+import { vehiculosRouter } from './vehiculos.js';
 
 export function createApp(db: Db = openSeededMemoryDb()) {
   const app = express();
@@ -11,6 +12,7 @@ export function createApp(db: Db = openSeededMemoryDb()) {
     res.json({ ok: true });
   });
   api.use(estacionesRouter(db));
+  api.use(vehiculosRouter(db));
   app.use('/api', api);
 
   return app;
