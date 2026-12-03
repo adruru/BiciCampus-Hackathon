@@ -25,8 +25,8 @@ Fuente: US-1 · E1 R1, R7
 - **THEN** los nombres, en este orden, son Acceso Camino de Vera, Ágora, Área Deportiva, Biblioteca General, CPI, ETSA, ETSID, ETSINF
 
 ### Requirement: Cálculo de disponibilidad y docks libres
-El sistema SHALL calcular `bicisDisponibles` y `patinetesDisponibles` contando solo los vehículos de la estación en estado `DISPONIBLE`, y `docksLibres` como `capacidad` menos los vehículos presentes, siendo presentes los de estado `DISPONIBLE`, `RESERVADO` y `AVERIADO` (los `EN_USO` no).
-Fuente: US-1 · E1 R2, R3
+El sistema SHALL calcular, tanto en el listado `GET /estaciones` como en la ficha `GET /estaciones/:id`, `bicisDisponibles` y `patinetesDisponibles` contando solo los vehículos de la estación en estado `DISPONIBLE`, y `docksLibres` como `capacidad` menos los vehículos presentes, siendo presentes los de estado `DISPONIBLE`, `RESERVADO` y `AVERIADO` (los `EN_USO` no).
+Fuente: US-1 · E1 R2, R3; US-3 · E1 R2, R3
 
 #### Scenario: CA3 un vehículo EN_USO libera su dock y no cuenta como disponible
 - **WHEN** u1 consulta `GET /estaciones` con los datos semilla de E1 y B-001 `EN_USO` con `estacionId` null
@@ -39,3 +39,24 @@ Fuente: US-1 · E1 R2, R3
 #### Scenario: CA5 un vehículo RESERVADO ocupa dock pero no está disponible
 - **WHEN** u1 consulta `GET /estaciones` con los datos semilla de E1 y P-018 `RESERVADO` en ST-07
 - **THEN** ST-07 tiene `bicisDisponibles` 5, `patinetesDisponibles` 0 y `docksLibres` 6
+
+#### Scenario: CA1 ficha de ST-08 con una bici averiada
+- **WHEN** u1 consulta `GET /estaciones/ST-08` con los datos semilla de E1 y B-060 `AVERIADO` en ST-08
+- **THEN** la ficha tiene `bicisDisponibles` 4, `patinetesDisponibles` 2 y `docksLibres` 9 (16 − 7)
+
+### Requirement: Ficha de estación con sus vehículos
+El sistema SHALL ofrecer `GET /estaciones/:id` y devolver la ficha de una estación activa con `id`, `nombre`, `capacidad`, `bicisDisponibles`, `patinetesDisponibles`, `docksLibres` y la lista de todos sus vehículos presentes (`DISPONIBLE`, `RESERVADO` y `AVERIADO`), cada uno con su `id`, `tipo` y `estado`, ordenados por `id`; si la estación no existe o tiene `activa = false`, MUST responder 404 sin mostrar sus vehículos.
+Fuente: US-3 · E1 R1, R2, R3, R7
+
+#### Scenario: CA2 los vehículos de la ficha salen ordenados por id
+- **WHEN** u1 consulta `GET /estaciones/ST-07` con los datos semilla de E1
+- **THEN** los vehículos de la ficha, en este orden, son B-051, B-052, B-053, B-054, B-055, P-018
+
+#### Scenario: CA3 la ficha de una estación inactiva no existe
+- **WHEN** u1 consulta `GET /estaciones/ST-09` con los datos semilla de E1 y ST-09 con `activa = false`
+- **THEN** la respuesta es 404
+
+#### Scenario: CA4 la ficha incluye todos los vehículos presentes con su estado
+- **WHEN** u1 consulta `GET /estaciones/ST-08` con los datos semilla de E1 y B-060 `AVERIADO` en ST-08
+- **THEN** los vehículos de la ficha son B-056, B-057, B-058, B-059, B-060, P-019 y P-020
+- **AND** B-060 tiene `estado` `AVERIADO` y los otros seis tienen `estado` `DISPONIBLE`
