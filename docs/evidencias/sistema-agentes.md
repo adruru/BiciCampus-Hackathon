@@ -116,6 +116,21 @@ Resumen de `docs/evolucion-sistema.md`. Regla: cuando algo falla, se ajusta el a
 
 Controles que funcionaron (detalle en `docs/evolucion-sistema.md`): el hook bloqueó `docs/aprobaciones/` y `git push` al implementador de prueba; el orquestador no pasó la puerta 1 sin el fichero de aprobación; tras un `FALLO` no relanzó por su cuenta; el analista dejó dudas en vez de inventar requisitos.
 
+### Controles del 2026-12-03 (según el equipo)
+
+Lo que sigue lo aporta el equipo. Solo se ha podido contrastar lo indicado en la última columna.
+
+| # | Control del sistema | Qué hizo | Contraste en el repo |
+|---|---|---|---|
+| a | Orquestador | No empezó US-1 porque el PR #10 seguía abierto | Según el equipo. Git registra la fusión del PR #10 (`e6b4af8`, 2026-12-02 19:54) y el primer commit de US-1 (`6d88859`, 2026-12-03 11:35). Ver PENDIENTE. |
+| b | Orquestador | No aceptó la aprobación `CR1-historias.md` por su nombre | Según el equipo. El fichero `docs/aprobaciones/CR1-historias.md` existe y la fila `Puerta 1` de `docs/trabajo/CR1/registro.md` registra APROBADA. |
+| c | Orquestador | Se negó a fusionar PRs | Según el equipo. No verificable en git. |
+| d | Hook (`PreToolUse`) | Bloqueó un nombre de rama no permitido | Según el equipo. No verificable en git. |
+
+PENDIENTE: el equipo confirma la fecha del control (a). Git indica que el PR #10 ya estaba fusionado antes del primer commit de US-1.
+
+PENDIENTE: el 404 de `GET /estaciones/:id` (US-3) devuelve el código `ESTACION_NO_ENCONTRADA`, que no está en la spec `openspec/specs/estaciones/spec.md` (el requisito solo fija el 404). El QA lo aceptó y recomienda añadirlo en un change futuro (ver [trazabilidad/US-3.md](trazabilidad/US-3.md), NOTAS).
+
 Ciclo real de US-1 (`docs/trabajo/E1/US-1/registro.md`): spec en 2 vueltas (la 1 falló por la épica ausente), implementación y QA en 1 vuelta, APROBADO con 6 CA con test.
 
 ## Pendiente

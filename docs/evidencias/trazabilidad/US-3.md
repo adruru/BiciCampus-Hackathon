@@ -53,3 +53,8 @@ Puerta 2 (spec): `docs/aprobaciones/E1-spec-e1-ficha-estacion.md` (aprobada por 
 - Coste: el fichero `coste-US-3.md` es el total de la máquina, no el coste de US-3 solo; no se ha recalculado.
 - Código de error: el 404 de `GET /estaciones/:id` devuelve `code` `ESTACION_NO_ENCONTRADA`, que no está en la spec (la spec solo fija el 404, y la épica no define código). El QA lo acepta y recomienda añadirlo a la spec en un próximo change. No modificado aquí.
 - El `COMMIT` del `qa-v1.md` es `9a150df` (commit de docs); el commit de implementación es `f2cd205`.
+
+## 7. Cierre
+
+- PR **#30** (`us-3-ficha-estacion`) fusionado en `main` con squash, 2026-12-03.
+- Issue **#8** cerrado.
