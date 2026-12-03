@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | Planificación | planificador | OK · US-2 → #7 | 1 | docs/trabajo/E1/registro.md |
 | Spec | especificador | OK · change e1-mostrar-semaforo-estacion, CA1-CA4, validate --strict OK | 1 | openspec/changes/e1-mostrar-semaforo-estacion/ |
+| Implementación | implementador | FALLO · sin node_modules, tests no ejecutados | 1 | apps/api/test/semaforo.test.ts (sin commit) |
 
 ## Bloques
 
