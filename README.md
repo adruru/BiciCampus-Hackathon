@@ -31,3 +31,13 @@ Este es el repo de vuestro equipo, generado desde el template del hackathon. Aqu
 - Modelos permitidos: Haiku, Sonnet y Opus (ver `modelos-y-presupuesto.md`).
 
 Empezad por `.claude/hints/00-empieza-aqui.md`.
+
+## Cómo arrancar
+
+```bash
+npm install && npm run dev
+```
+
+La API queda en `http://localhost:3001` y la web en `http://localhost:5173`.
+
+> En algunos Windows el puerto 5173 está reservado por el sistema. En ese caso, arranca la web a mano desde `apps/web` con `npx vite --port 8080`.
