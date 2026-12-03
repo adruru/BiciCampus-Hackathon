@@ -22,3 +22,4 @@ avisando en el chat). Máximo una página: si crece, se resume.
 | Todo en sonnet (haiku en planificador y documentador); sin Opus en la revisión final | 2026-12-02 | Presupuesto | equipo (D10) |
 | `maxTurns: 80` en el orquestador y `/clear` entre historias | 2026-12-02 | Contexto acotado; se retoma desde los registros | equipo (D7) |
 | E1: orden alfabético en castellano; la ficha de estación muestra todos los vehículos presentes; filtros inválidos → `FILTRO_INVALIDO` (422); campo booleano `bateriaBaja` | 2026-12-02 | Dudas de E1 cerradas con `feedback-v1.md` (puerta 1) | Jose Alegre (propuesto por analista) |
+| El 404 de la ficha de estación (inexistente o inactiva) lleva `code: ESTACION_NO_ENCONTRADA`; la spec aprobada solo fija el 404, así que el code se recoge en el próximo change sobre `estaciones` | 2026-12-03 | Propuesta del implementador y del revisor-qa en US-3; la persona aprobó el 404 sin code en la puerta 2 | Jose Alegre (propuesto por revisor-qa) |

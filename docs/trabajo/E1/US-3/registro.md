@@ -6,6 +6,8 @@
 | Spec | especificador | OK · e1-ficha-estacion, validate --strict OK | 1 | openspec/changes/e1-ficha-estacion/ |
 | Puerta 2 | persona | APROBADA · 404 sin code aceptado | 1 | docs/aprobaciones/E1-spec-e1-ficha-estacion.md |
 | Implementación | implementador | OK · CA1–CA4, api 31/31 · f2cd205 | 1 | apps/api/test/estaciones.test.ts |
+| QA | revisor-qa | OK · APROBADO · 4/4 CA cubiertos | 1 | docs/trabajo/E1/US-3/qa-v1.md |
+| Puerta 3 | persona | ACEPTADO: "sí, acepto el veredicto; continúa con el archivo y el PR" | 1 | chat · 2026-12-03 |
 
 ## Bloques
 
