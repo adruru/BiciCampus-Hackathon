@@ -5,6 +5,11 @@
 | Planificación | planificador | OK · US-5 → #9 | 1 | docs/trabajo/E1/registro.md |
 | Spec | especificador | OK · change e1-bateria-baja, validate --strict OK | 1 | openspec/changes/e1-bateria-baja/ |
 | Implementación | implementador | OK · 3 tests, suite 27 en verde, commit 975aa66 | 1 | apps/api/test/vehiculos.test.ts |
+| QA | revisor-qa | OK · APROBADO · 3/3 CA cubiertos, suite 27 en verde | 1 | docs/trabajo/E1/US-5/qa-v1.md |
+| Puerta 3 | persona | ACEPTADO: "sí, acepto el veredicto" | 1 | chat · 2026-12-03 |
+| Archivo | orquestador | OK · archive(US-5) b24b5a0 · coste en docs/trabajo/E1/coste-US-5.md | 1 | openspec/changes/archive/2026-12-03-e1-bateria-baja/ |
+| Evidencias | documentador | FALLO · no escribió nada: pide confirmación para crear docs/evidencias/trazabilidad/US-5.md | 1 | — |
+| Evidencias | documentador | OK · docs/evidencias/trazabilidad/US-5.md (relanzado con confirmación de la persona) | 2 | docs/evidencias/trazabilidad/US-5.md |
 
 ## Bloques
 
