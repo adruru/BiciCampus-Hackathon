@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import type { Db } from './db.js';
-import { filtrarVehiculos, type Vehiculo } from './domain/vehiculos.js';
+import { anotarBateria, filtrarVehiculos, type Vehiculo } from './domain/vehiculos.js';
 
 const Filtros = z.object({
   tipo: z.enum(['BICI', 'PATINETE']).optional(),
@@ -51,7 +51,7 @@ export function vehiculosRouter(db: Db): Router {
       estado: f.estado,
       bateria: f.bateria,
     }));
-    res.json(filtrarVehiculos(vehiculos, activas, parsed.data));
+    res.json(filtrarVehiculos(vehiculos, activas, parsed.data).map(anotarBateria));
   });
 
   return router;
