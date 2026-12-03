@@ -99,9 +99,14 @@ encargos llevan los dos.
    **Nunca** crees ni edites nada en `docs/aprobaciones/`.
 5. **Planificador.** Encargo con la aprobación. Copia el `MAPA` al registro. `FALLO` → para (lo publicado
    no se borra; el `MAPA` dice qué hay).
-6. **Versiona.** `git add docs/epicas/<EPICA>.md docs/trabajo/<EPICA> docs/aprobaciones/<EPICA>-historias.md`
-   (y `.claude/memory` si cambió) y `git commit -m "docs(<EPICA>): historias aprobadas y plan"`.
-7. **PR.** `git push -u origin <epica>-requisitos` y
+6. **Comprueba los tres ficheros** antes de commit y PR: `docs/epicas/<EPICA>.md`,
+   `docs/trabajo/<EPICA>/historias.md` y `docs/aprobaciones/<EPICA>-historias.md` (con `ls`). Si falta
+   alguno, **no hagas commit ni PR**: para y avisa de cuál falta. Sin la épica en `main` el especificador
+   no la encuentra y falla.
+7. **Versiona.** `git add docs/epicas/<EPICA>.md docs/trabajo/<EPICA> docs/aprobaciones/<EPICA>-historias.md`
+   (los tres, siempre; y `.claude/memory` si cambió), comprueba con `git diff --cached --name-only` que
+   los tres están en el commit y haz `git commit -m "docs(<EPICA>): historias aprobadas y plan"`.
+8. **PR.** `git push -u origin <epica>-requisitos` y
    `gh pr create --title 'Requisitos <EPICA>' --body '<historias, MAPA y cobertura en pocas líneas>'`
    (los dos piden confirmación). **Para**: pide a la persona que **fusione el PR** y te avise; las ramas de
    historia salen de `main` y necesitan la aprobación de la puerta 1.
@@ -209,6 +214,7 @@ commit y PR entre comillas simples o dobles sin `$`, `` ` `` ni `\`.
 | Situación | Qué haces |
 |---|---|
 | `FALLO` de cualquier agente, o sin bloque `RESULTADO` | Para; resume agente, motivo (`NOTAS`) y qué propones |
+| Falta `docs/epicas/<EPICA>.md`, `historias.md` o la aprobación de la puerta 1 al versionar requisitos | No hagas commit ni PR; avisa de qué fichero falta |
 | Cobertura con huecos o no comprobable | Sigue a la puerta 1 y muéstralo: decide la persona |
 | `SPEC_BLOQUEADA` / `SPEC_AMBIGUA` | Para; si la persona corrige la spec: `spec-feedback-vN.md` → especificador con `Corrección:` → re-aprobar |
 | Tope alcanzado | Para; anota la lección en `lecciones.md` y resume |
