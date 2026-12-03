@@ -6,10 +6,11 @@ Resumen de los ficheros `coste-*.md` de esta carpeta (salida de `budget.js repor
 |---|---|---|---|---|
 | Jose | [coste-jose.md](coste-jose.md) | 9.14 $ | 18 % | 14 |
 | Álvaro | [coste-alvaro.md](coste-alvaro.md) | 13.83 $ | 28 % | 21 |
-| Adrián Rueda | — | PENDIENTE | — | — |
-| arturf31 | — | PENDIENTE | — | — |
+| Adrián Rueda | [coste-adrian.md](coste-adrian.md) | 3.00 $ | 6 % | 4 |
+| arturf31 | [coste-artur.md](coste-artur.md) | 5.81 $ | 12 % | 6 |
+| **Equipo** | — | **31.78 $** | 16 % de 200 $ | 45 |
 
-Suma de lo disponible: **22.97 $** (dos de cuatro autores de commits). El total del equipo queda PENDIENTE hasta que lleguen los otros dos ficheros.
+Total del equipo: **31.78 $** en 45 sesiones (cuatro de cuatro autores de commits), sobre un presupuesto de ~200 $ (50 $ × 4).
 
 ## Observaciones
 
