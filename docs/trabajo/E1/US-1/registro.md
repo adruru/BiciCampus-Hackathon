@@ -8,6 +8,10 @@
 | Validación | orquestador | OK · openspec validate --strict | 2 | openspec/changes/e1-listar-estaciones/ |
 | Puerta 2 | persona | APROBADA · docs/aprobaciones/E1-spec-e1-listar-estaciones.md | 2 | docs/aprobaciones/E1-spec-e1-listar-estaciones.md |
 | Implementación | implementador | OK · 6 tests de CA + 5 unitarios, suite (12) y build en verde | 1 | commit 2e70c22 |
+| QA | revisor-qa | OK · APROBADO · 6 CA con test, 12 tests y audit en verde | 1 | docs/trabajo/E1/US-1/qa-v1.md |
+| Puerta 3 | persona | ACEPTADO: "Sí, acepto el veredicto de QA de US-1: los 6 CA tienen test que comprueba sus valores, la suite (12) y npm audit están en verde y el commit del implementador solo toca su zona. La diferencia 5/4 en los unitarios es un error de recuento del revisor (6 CA + 5 unitarios + 1 health = 12) y no afecta." | 1 | chat · 2026-12-03 |
+| Archivo | orquestador | OK · e1-listar-estaciones archivado | 1 | commit b869741 |
+| Evidencias | documentador | OK · docs/evidencias/trazabilidad/US-1.md | 1 | docs/evidencias/trazabilidad/US-1.md |
 
 ## Bloques
 
