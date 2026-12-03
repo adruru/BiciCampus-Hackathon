@@ -5,8 +5,26 @@
 | Planificación | planificador | OK · US-2 → #7 | 1 | docs/trabajo/E1/registro.md |
 | Spec | especificador | OK · change e1-mostrar-semaforo-estacion, CA1-CA4, validate --strict OK | 1 | openspec/changes/e1-mostrar-semaforo-estacion/ |
 | Implementación | implementador | FALLO · sin node_modules, tests no ejecutados | 1 | apps/api/test/semaforo.test.ts (sin commit) |
+| Implementación | implementador | OK · CA1-CA4 + 3 unitarios, 19/19 en verde (relanzado por la persona tras npm ci) | 1 (reintento) | commit 926f9e0 |
 
 ## Bloques
+
+### Implementación · vuelta 1 (reintento) · 2026-12-03
+```
+RESULTADO: OK
+AGENTE: implementador
+FICHEROS: apps/api/test/semaforo.test.ts, apps/api/test/disponibilidad.test.ts, openspec/changes/e1-mostrar-semaforo-estacion/tasks.md
+TESTS: apps/api/test/semaforo.test.ts › [US-2] CA1, CA2, CA3, CA4; apps/api/test/disponibilidad.test.ts › límites docksLibres 0/1 y sin vehículos. Suite completa (npm test): 19 de 19 en verde.
+COMMIT: 926f9e0
+NOTAS: No hizo falta tocar código de producción: calcularDisponibilidad ya implementa el semáforo y GET /estaciones lo usa. Marqué las 7 tareas de tasks.md (el hook bloqueó sed, lo reescribí con Write). Commit con tipo test(US-2) por tocar solo tests.
+```
+
+### Implementación · vuelta 1 (primer intento) · 2026-12-03
+```
+RESULTADO: FALLO
+AGENTE: implementador
+NOTAS: sin node_modules (vitest no instalado); tests escritos pero no ejecutados ni commiteados.
+```
 
 ### Spec · vuelta 1 · 2026-12-03
 ```
