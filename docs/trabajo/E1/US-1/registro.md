@@ -7,6 +7,7 @@
 | Spec | especificador | OK · change e1-listar-estaciones, 2 requisitos, 6 escenarios (CA1–CA6) | 2 | openspec/changes/e1-listar-estaciones/ |
 | Validación | orquestador | OK · openspec validate --strict | 2 | openspec/changes/e1-listar-estaciones/ |
 | Puerta 2 | persona | APROBADA · docs/aprobaciones/E1-spec-e1-listar-estaciones.md | 2 | docs/aprobaciones/E1-spec-e1-listar-estaciones.md |
+| Implementación | implementador | OK · 6 tests de CA + 5 unitarios, suite (12) y build en verde | 1 | commit 2e70c22 |
 
 ## Bloques
 
@@ -31,3 +32,11 @@ NOTAS: change sin commitear: lo versiona el orquestador. `openspec validate e1-l
 
 ### Validación · 2026-12-03
 `openspec validate e1-listar-estaciones --strict` → Change 'e1-listar-estaciones' is valid
+
+### Implementación · vuelta 1 · 2026-12-03
+RESULTADO: OK
+AGENTE: implementador
+FICHEROS: apps/api/src/domain/disponibilidad.ts, apps/api/src/db.ts, apps/api/src/estaciones.ts, apps/api/src/app.ts, apps/api/src/index.ts, apps/api/src/seed.ts, apps/api/test/disponibilidad.test.ts, apps/api/test/estaciones.test.ts, openspec/changes/e1-listar-estaciones/tasks.md (solo casillas)
+TESTS: apps/api/test/estaciones.test.ts › [US-1] CA1, CA2, CA3, CA4, CA5, CA6; apps/api/test/disponibilidad.test.ts › 5 unitarios (DISPONIBLE, RESERVADO, EN_USO, AVERIADO, LLENA gana a VACIA)
+COMMIT: 2e70c22
+NOTAS: Suite completa (12 tests) y build en verde. Para poder ejecutar los tests hice `npm ci` (no hay dependencias nuevas) porque no había node_modules. createApp(db?) usa por defecto una BD SQLite en memoria con la semilla de E1.
