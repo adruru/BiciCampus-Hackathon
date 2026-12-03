@@ -92,3 +92,28 @@ describe('US-4 buscar vehículos', () => {
     expect(typeof res.body.message).toBe('string');
   });
 });
+
+describe('US-5 batería baja', () => {
+  async function ver(query: string) {
+    const res = await buscar(query);
+    expect(res.status).toBe(200);
+    return res.body as { id: string; reservable: boolean; bateriaBaja: boolean }[];
+  }
+
+  it('[US-5] CA1 patinete con 19 % se muestra como no reservable', async () => {
+    const r = await ver('?tipo=PATINETE&estacionId=ST-07');
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({ id: 'P-018', reservable: false, bateriaBaja: true });
+  });
+
+  it('[US-5] CA2 patinete con 20 % sigue siendo reservable', async () => {
+    const r = await ver('?tipo=PATINETE&estacionId=ST-06');
+    expect(r.find((v) => v.id === 'P-017')).toMatchObject({ reservable: true, bateriaBaja: false });
+  });
+
+  it('[US-5] CA3 patinete con 5 % se muestra pese a la batería baja', async () => {
+    const r = await ver('?tipo=PATINETE&estacionId=ST-08');
+    expect(r.map((v) => v.id)).toEqual(['P-019', 'P-020']);
+    for (const v of r) expect(v).toMatchObject({ reservable: false, bateriaBaja: true });
+  });
+});

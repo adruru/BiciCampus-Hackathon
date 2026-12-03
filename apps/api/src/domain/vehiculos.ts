@@ -20,6 +20,19 @@ export interface FiltrosVehiculos {
  * deben pertenecer a una estación activa (`estacionesActivas`); los EN_USO sin
  * estación se mantienen. Con `bateriaMin` solo salen patinetes. Orden por id.
  */
+export const UMBRAL_BATERIA_BAJA = 20;
+
+export interface VehiculoConReserva extends Vehiculo {
+  reservable: boolean;
+  bateriaBaja: boolean;
+}
+
+/** Un patinete con batería < 20 % está marcado como batería baja y no es reservable. */
+export function anotarBateria(v: Vehiculo): VehiculoConReserva {
+  const bateriaBaja = v.tipo === 'PATINETE' && v.bateria !== null && v.bateria < UMBRAL_BATERIA_BAJA;
+  return { ...v, bateriaBaja, reservable: !bateriaBaja };
+}
+
 export function filtrarVehiculos(
   vehiculos: Vehiculo[],
   estacionesActivas: ReadonlySet<string>,
