@@ -6,6 +6,8 @@
 | Spec | especificador | OK · CHANGE openspec/changes/e1-buscar-vehiculos/ · CA1..CA12 | 1 | openspec/changes/e1-buscar-vehiculos/ |
 | Validación | orquestador | `openspec validate e1-buscar-vehiculos --strict` → válido | 1 | registro |
 | Implementación | implementador | OK · 12 tests CA1..CA12, suite 24/24, build OK · commit 3886f05 | 1 | apps/api/test/vehiculos.test.ts |
+| QA | revisor-qa | OK · APROBADO · 12/12 CA cubiertos, 24 tests verdes, 0 vulnerabilidades | 1 | docs/trabajo/E1/US-4/qa-v1.md |
+| Puerta 3 | persona | ACEPTADO: "sí" | 1 | chat · 2026-12-03 |
 
 ## Bloques
 
