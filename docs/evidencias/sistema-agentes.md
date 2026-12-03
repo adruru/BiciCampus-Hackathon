@@ -122,12 +122,10 @@ Lo que sigue lo aporta el equipo. Solo se ha podido contrastar lo indicado en la
 
 | # | Control del sistema | Qué hizo | Contraste en el repo |
 |---|---|---|---|
-| a | Orquestador | No empezó US-1 porque el PR #10 seguía abierto | Según el equipo. Git registra la fusión del PR #10 (`e6b4af8`, 2026-12-02 19:54) y el primer commit de US-1 (`6d88859`, 2026-12-03 11:35). Ver PENDIENTE. |
-| b | Orquestador | No aceptó la aprobación `CR1-historias.md` por su nombre | Según el equipo. El fichero `docs/aprobaciones/CR1-historias.md` existe y la fila `Puerta 1` de `docs/trabajo/CR1/registro.md` registra APROBADA. |
+| a | Orquestador | El 2026-12-02 por la tarde no lanzó al especificador de US-1 porque el PR #10 (requisitos de E1) seguía abierto | Coherente con git: el PR #10 se fusionó a las 19:54 de ese día (`e6b4af8`), justo después de la parada; US-1 empezó al día siguiente (`6d88859`). |
+| b | Orquestador | No aceptó la aprobación de CR1 porque el fichero se llamaba `CR!-historias.md` (nombre mal escrito) | Una persona lo renombró a `docs/aprobaciones/CR1-historias.md`, que es el que existe; la fila `Puerta 1` de `docs/trabajo/CR1/registro.md` registra APROBADA. |
 | c | Orquestador | Se negó a fusionar PRs | Según el equipo. No verificable en git. |
 | d | Hook (`PreToolUse`) | Bloqueó un nombre de rama no permitido | Según el equipo. No verificable en git. |
-
-PENDIENTE: el equipo confirma la fecha del control (a). Git indica que el PR #10 ya estaba fusionado antes del primer commit de US-1.
 
 PENDIENTE: el 404 de `GET /estaciones/:id` (US-3) devuelve el código `ESTACION_NO_ENCONTRADA`, que no está en la spec `openspec/specs/estaciones/spec.md` (el requisito solo fija el 404). El QA lo aceptó y recomienda añadirlo en un change futuro (ver [trazabilidad/US-3.md](trazabilidad/US-3.md), NOTAS).
 
@@ -135,4 +133,6 @@ Ciclo real de US-1 (`docs/trabajo/E1/US-1/registro.md`): spec en 2 vueltas (la 1
 
 ## Pendiente
 
-- Cifras de coste y vueltas de las demás historias, CR1 y CR2: las aportará el documentador (`trazabilidad`, `coste`, `cambios-requisitos`).
+- Descarga literal de épicas (fallo 5) y cobertura de reglas `C<n>` (fallo 6).
+- Incluir en la spec el código `ESTACION_NO_ENCONTRADA` del 404 de US-3.
+- Implementar CR1 (US-6 a US-8) y abordar CR2, que dependen de E2, E3 y E4.
