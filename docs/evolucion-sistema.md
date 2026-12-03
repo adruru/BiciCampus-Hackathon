@@ -9,9 +9,9 @@
 | 1 | 2026-12-02 | Requisitos E1, vuelta 1 | Motor de guardarraíles (`proteger-rutas.js`) | Corregido |
 | 2 | 2026-12-02 | Requisitos E1, vuelta 1 | `cobertura.js` y analista | Corregido |
 | 3 | 2026-12-02 | Planificación E1 | Planificador | Corregido |
-| 4 | — | Requisitos E1 (PR #10) | Orquestador (PR de requisitos) | Corregido |
-| 5 | — | Requisitos (E1, CR1, CR2) | Analista y `WebFetch` | Pendiente |
-| 6 | — | Cobertura de CR1 | `cobertura.js` | Pendiente |
+| 4 | 2026-12-02 (repuesto el 2026-12-03) | Requisitos E1 (PR #10) | Orquestador (PR de requisitos) | Corregido |
+| 5 | 2026-12-02 | Requisitos (E1, CR1, CR2) | Analista y `WebFetch` | Pendiente |
+| 6 | 2026-12-03 | Cobertura de CR1 | `cobertura.js` | Pendiente |
 
 ---
 
