@@ -7,8 +7,11 @@
 | # | Fecha | Fase | Pieza afectada | Estado |
 |---|---|---|---|---|
 | 1 | 2026-12-02 | Requisitos E1, vuelta 1 | Motor de guardarraíles (`proteger-rutas.js`) | Corregido |
-| 2 | 2026-12-02 | Requisitos E1, vuelta 1 | `cobertura.js` y analista | En curso |
-| 3 | 2026-12-02 | Planificación E1 | Planificador | Pendiente |
+| 2 | 2026-12-02 | Requisitos E1, vuelta 1 | `cobertura.js` y analista | Corregido |
+| 3 | 2026-12-02 | Planificación E1 | Planificador | Corregido |
+| 4 | — | Requisitos E1 (PR #10) | Orquestador (PR de requisitos) | Corregido |
+| 5 | — | Requisitos (E1, CR1, CR2) | Analista y `WebFetch` | Pendiente |
+| 6 | — | Cobertura de CR1 | `cobertura.js` | Pendiente |
 
 ---
 
@@ -54,13 +57,43 @@ También se añadió `git branch --list` a la lectura del orquestador.
 
 **Causa.** `gh issue list --label` usa el buscador de GitHub, que tarda unos minutos en indexar los issues recién creados. Da falsos vacíos justo después de crearlos. Dos riesgos: creer que algo ha fallado cuando está bien (y, si hubiera reintento, duplicar issues) o acostumbrarse a ignorar el aviso y no ver un fallo real.
 
-**Corrección (pendiente de aplicar en el planificador).**
+**Corrección (aplicada en el planificador, commit `aca1851`).**
 - Verificar cada issue por su número, con los números del `MAPA`: `gh issue view <n> --json number,title,labels`. Comprobar que existe, que el título empieza por `[US-n]` y que tiene `historia`, `prioridad:*` y `estimacion:*`.
 - Dejar de usar `gh issue list --label` para verificar.
 - Si a un issue le falta algo, corregirlo con `gh issue edit <n> --add-label`, sin volver a crearlo nunca. Si no se puede, `RESULTADO: FALLO` indicando qué issue y qué falta.
 - Comprobar que el rol planificador tiene permitido `gh issue view --json` en `zonas.json`.
 
 **Lección.** Para comprobar un resultado recién creado, hay que leerlo directamente por su identificador, no a través de un buscador.
+
+---
+
+## 4. El PR de requisitos se fusionó sin la épica
+
+**Síntoma.** El PR #10 (requisitos de E1) se fusionó sin `docs/epicas/E1.md`. El especificador devolvió `FALLO` por no encontrar la épica.
+
+**Corrección.** Se repuso la épica con el PR #14 ("Épica E1: copia íntegra"). El orquestador ahora comprueba que existen épica, `historias.md` y aprobación antes del commit y el PR, y los incluye en el commit; si falta alguno, no hace PR y avisa (`.claude/memory/lecciones.md`).
+
+**Lección.** Lo que un PR debe llevar se comprueba antes de abrirlo, no cuando falla la fase siguiente.
+
+---
+
+## 5. WebFetch no descarga el fichero tal cual
+
+**Síntoma.** `WebFetch` devuelve un resumen hecho por un modelo, no el fichero literal. El analista devolvió `FALLO` en vez de guardar un resumen como si fuera la épica.
+
+**Corrección provisional.** E1, CR1 y CR2 se copiaron a mano, íntegras, desde el repositorio de la wiki. **Pendiente:** una forma de descargar el fichero tal cual.
+
+**Lección.** La copia íntegra de una fuente de verdad no puede pasar por un paso que resume; que el agente falle antes que guardar un resumen fue el comportamiento correcto.
+
+---
+
+## 6. `cobertura.js` no reconoce las reglas de los cambios de requisitos
+
+**Síntoma.** `cobertura.js` solo reconoce reglas `R<n>` de las épicas, no las `C<n>` de los cambios de requisitos. En CR1 devolvió "no comprobable" y el analista revisó la cobertura a mano.
+
+**Corrección.** **Pendiente.**
+
+**Lección.** Un guardarraíl con un formato fijo de entrada deja sin control los casos con otro formato: hay que probarlo con los tipos de entrada que van a llegar.
 
 ---
 

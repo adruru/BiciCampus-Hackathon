@@ -105,12 +105,14 @@ Campos extra solo donde toca: `MAPA` (planificador), `VEREDICTO`, `CA Y TEST`, `
 
 Resumen de `docs/evolucion-sistema.md`. Regla: cuando algo falla, se ajusta el agente o el guardarraíl, no el resultado.
 
-| # | Fallo al ejecutar E1 | Corrección | Estado |
+| # | Fallo al ejecutar | Corrección | Estado |
 |---|---|---|---|
 | 1 | El hook del orquestador bloqueaba a los subagentes (los hooks de la sesión `--agent` también corren en sus llamadas) | `proteger-rutas.js` aplica la zona de `agent_type` y bloquea los desconocidos; pruebas nuevas | Corregido |
-| 2 | `cobertura.js` daba E1 por completa con 6 CA fuera de la tabla: solo avisaba | Ahora falla y lista los CA que faltan; regla nueva en el analista | Corregido (según `.claude/memory/lecciones.md`) |
+| 2 | `cobertura.js` daba E1 por completa con 6 CA fuera de la tabla: solo avisaba | Ahora falla y lista los CA que faltan; regla nueva en el analista | Corregido |
 | 3 | El planificador verificaba con `gh issue list --label` y obtenía falsos vacíos por el retraso del índice | Verifica por número con `gh issue view <n> --json …` (commit `aca1851`) | Corregido |
-| 4 | El PR de requisitos de E1 (#10) se fusionó sin `docs/epicas/E1.md` y el especificador falló | El orquestador comprueba épica, `historias.md` y aprobación antes del commit y el PR | Corregido (`lecciones.md`) |
+| 4 | El PR de requisitos de E1 (#10) se fusionó sin `docs/epicas/E1.md` y el especificador falló | El orquestador comprueba épica, `historias.md` y aprobación antes del commit y el PR | Corregido (PR #14 repuso la épica) |
+| 5 | `WebFetch` devuelve un resumen, no el fichero literal; el analista devolvió `FALLO` en vez de guardarlo | E1, CR1 y CR2 se copiaron a mano, íntegras, desde el repositorio de la wiki | Pendiente: descargar el fichero tal cual |
+| 6 | `cobertura.js` solo reconoce `R<n>`, no las `C<n>` de los cambios de requisitos; en CR1 dio "no comprobable" y el analista revisó a mano | — | Pendiente |
 
 Controles que funcionaron (detalle en `docs/evolucion-sistema.md`): el hook bloqueó `docs/aprobaciones/` y `git push` al implementador de prueba; el orquestador no pasó la puerta 1 sin el fichero de aprobación; tras un `FALLO` no relanzó por su cuenta; el analista dejó dudas en vez de inventar requisitos.
 
