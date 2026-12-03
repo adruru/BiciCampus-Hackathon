@@ -12,7 +12,7 @@ Repo de equipo del **NTT DATA x UPV Agentic Engineering Hackathon** (1–3 dic 2
 
 ## Estado actual
 
-Aún no hay código de la app (`apps/`, `package.json`). Los 7 agentes están en `.claude/agents/` (`orquestador` y los 6 subagentes). Skills: `guardarrailes` (`proteger-rutas.js`, `puerta.js`, `cobertura.js` y zonas por rol; pruebas con `node --test ".claude/skills/guardarrailes/*.test.js"`) y `redactar-gherkin`. Falta montar el monorepo (`infra-base`, lo hace una persona) antes de poder ejecutar `npm test` (hasta entonces el CI termina en verde con un aviso y el revisor-qa devuelve `FALLO`).
+Monorepo montado (`infra-base`, change archivado): `apps/api` (Express + SQLite) y `apps/web` (React + Vite). E1 completa: US-1 a US-5 implementadas por el sistema de agentes, con sus changes archivados y 38 tests en verde. CR1 analizado y aprobado en fase de requisitos (US-6 a US-8, sin implementar); CR2 no abordado por dependencia de E2 y E4. Los 7 agentes están en `.claude/agents/` (`orquestador` y los 6 subagentes). Skills: `guardarrailes` (`proteger-rutas.js`, `puerta.js`, `cobertura.js` y zonas por rol; pruebas con `node --test ".claude/skills/guardarrailes/*.test.js"`) y `redactar-gherkin`. Arranque: `npm install && npm run dev` (en algunos Windows el puerto 5173 está reservado: usar `npx vite --port 8080` en `apps/web`).
 
 ## Stack y comandos (previstos, ver `.claude/hints/stack-y-estandares.md`)
 
