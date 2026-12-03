@@ -6,8 +6,13 @@
 | Spec | especificador | OK · change e1-mostrar-semaforo-estacion, CA1-CA4, validate --strict OK | 1 | openspec/changes/e1-mostrar-semaforo-estacion/ |
 | Implementación | implementador | FALLO · sin node_modules, tests no ejecutados | 1 | apps/api/test/semaforo.test.ts (sin commit) |
 | Implementación | implementador | OK · CA1-CA4 + 3 unitarios, 19/19 en verde (relanzado por la persona tras npm ci) | 1 (reintento) | commit 926f9e0 |
+| QA | revisor-qa | OK · APROBADO, CA1-CA4 cubiertos, 19/19, 0 vulnerabilidades | 1 | docs/trabajo/E1/US-2/qa-v1.md |
+| Puerta 3 | persona | ACEPTADO: "si" | 1 | chat · 2026-12-03 |
 
 ## Bloques
+
+### QA · vuelta 1 · 2026-12-03
+Bloque completo en docs/trabajo/E1/US-2/qa-v1.md (VEREDICTO: APROBADO).
 
 ### Implementación · vuelta 1 (reintento) · 2026-12-03
 ```
